@@ -169,6 +169,13 @@ each takes 6.5 s to lay out as PDF and pauses the window for about 4 s.
 - The label of a finding spanning the whole dashboard chart is no longer cut off.
 - Released on GitHub by the owner: tag `v0.2.1`.
 
+## After v0.2.1
+
+- GitHub Actions workflow (`.github/workflows/ci.yml`): ruff and pytest on Windows with
+  Python 3.11 and 3.13 and the current Wireshark; Zeek tests skip there.
+- README: design decisions and limits.
+- Next: evaluation of the detection rules on public captures with known content.
+
 ## Fixed after Phase 1
 
 - Windows dark mode no longer leaks into Fusion widgets (explicit light `QPalette`).

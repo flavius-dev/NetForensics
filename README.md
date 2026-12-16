@@ -6,6 +6,7 @@
 
 Open a capture. See what happened. Know **how sure** you can be.
 
+[![tests](https://github.com/flavius-dev/NetForensics/actions/workflows/ci.yml/badge.svg)](https://github.com/flavius-dev/NetForensics/actions/workflows/ci.yml)
 ![Status](https://img.shields.io/badge/status-pre--alpha-orange)
 ![Python](https://img.shields.io/badge/python-3.11%2B-3776AB?logo=python&logoColor=white)
 ![Qt](https://img.shields.io/badge/GUI-PySide6-41CD52?logo=qt&logoColor=white)
@@ -81,6 +82,18 @@ flowchart LR
 The engine has no GUI dependency, and no packet payload is written to the
 database. Details: [Architecture](docs/ARCHITECTURE.md).
 
+## 🧠 Design decisions
+
+| Decision | Why |
+|---|---|
+| Evidence stays where it is and is only read | No second copy of sensitive data; SHA-256 before and after each analysis shows the file did not change |
+| Links between TShark and Zeek carry a level | Zeek records have no frame number, so a match is an inference and is shown as one |
+| Findings are indicators with their reason and limits | A pattern can have a legitimate cause; the analyst decides |
+| No packet payload in the database, URL parameter values masked | A case database should not become a second store of secrets |
+| Audit log as a hash chain | Changes to past entries can be noticed. It is tamper-evident, not tamper-proof |
+| TShark and Zeek are separate programs | Argument lists and no shell, time limits, a temporary folder per run |
+| Nothing leaves the computer | No telemetry, uploads or lookups |
+
 ## 📊 Measured
 
 200,000 synthetic packets on an i7-8750H laptop with 16 GB RAM:
@@ -124,6 +137,16 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\setup_dev.ps1 -Dat
 - [x] HTML, JSON and PDF reports
 - [x] Portable Windows package, v0.1.0
 - [x] Settings screen, icon, new design with dark and light themes, v0.2.0
+
+## ⚠️ Limits
+
+- Detection thresholds are **not validated**. The first real capture already
+  showed a false alarm, fixed in v0.2.1.
+- Tested on one Windows 11 computer. Linux is untested and has no package.
+- Automated runs on GitHub use TShark; the tests that need Zeek run only locally.
+- The database and reports are not encrypted, and the program is not signed.
+- Large captures are slow and need disk space (see the figures above).
+- More in the [roadmap](docs/ROADMAP.md).
 
 ## 🧭 Principles
 
