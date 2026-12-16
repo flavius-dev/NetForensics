@@ -182,6 +182,7 @@ each takes 6.5 s to lay out as PDF and pauses the window for about 4 s.
 ## v0.2.2
 
 - The Zeek timestamp fix above. Detection rules are unchanged.
+- Released on GitHub by the owner: tag `v0.2.2`.
 
 ## Fixed after Phase 1
 
