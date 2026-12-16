@@ -16,6 +16,7 @@ from netforensics.desktop.views.common import (
     FilterBar,
     NavigationBar,
     RecordTable,
+    scrolling,
     selectable_label,
     view_layout,
 )
@@ -87,7 +88,7 @@ class ProtocolView(QWidget):
         root.addLayout(paging)
 
         self.details_label = selectable_label()
-        root.addWidget(self.details_label)
+        root.addWidget(scrolling(self.details_label))
         self.navigation_bar = NavigationBar()
         root.addWidget(self.navigation_bar)
         self.refresh()

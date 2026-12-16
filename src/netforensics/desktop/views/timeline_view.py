@@ -16,9 +16,11 @@ from netforensics.core.timeline import (
     TimelinePage,
     TimelineService,
 )
+from netforensics.desktop.theme import LINK_BADGES
 from netforensics.desktop.views.common import (
     NavigationBar,
     RecordTable,
+    scrolling,
     selectable_label,
     view_layout,
 )
@@ -111,6 +113,8 @@ class TimelineView(QWidget):
                 "Description",
             ]
         )
+        self.table.badge_column("Link", LINK_BADGES)
+        self.table.empty_text = "No entries. Analyze evidence, or loosen the filters."
         self.table.itemSelectionChanged.connect(self._selection_changed)
         root.addWidget(self.table, 1)
 
@@ -127,7 +131,7 @@ class TimelineView(QWidget):
         root.addLayout(paging)
 
         self.details_label = selectable_label()
-        root.addWidget(self.details_label)
+        root.addWidget(scrolling(self.details_label))
         self.navigation_bar = NavigationBar()
         root.addWidget(self.navigation_bar)
         self.refresh()

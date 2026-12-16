@@ -20,6 +20,7 @@ from netforensics.core.evidence.service import EvidenceService
 from netforensics.core.formatting import time_text
 from netforensics.core.models import Case
 from netforensics.core.navigation import NavigationService, Target
+from netforensics.desktop.theme import SEVERITY_BADGES
 from netforensics.desktop.views.common import (
     NavigationBar,
     RecordTable,
@@ -93,6 +94,8 @@ class FindingsView(QWidget):
         self.table = RecordTable(
             ["Severity", "Rule", "First seen (UTC)", "Confidence", "Records", "Finding"]
         )
+        self.table.badge_column("Severity", SEVERITY_BADGES)
+        self.table.empty_text = "No findings to list. The line above says why."
         self.table.itemSelectionChanged.connect(self._selection_changed)
         # Plain text only: names and addresses come from untrusted captures.
         self.details = QPlainTextEdit()

@@ -12,11 +12,18 @@ includes `demo.pcap`; from source, create it:
 
 ## Settings
 
-The **Settings** screen edits `settings.json`: the data folder, the log level, where
+The **Settings** screen edits `settings.json`: the appearance (dark or light), the data folder, the log level, where
 TShark and Zeek are, and the detection thresholds. **Test TShark** and **Test Zeek**
-run the program and show its version. **Save** checks every value first; changes take
-effect the next time the application starts. A greyed-out field is set by an
+run the program and show its version. **Save** checks every value first; the appearance
+changes at once, other changes take effect the next time the application starts. A greyed-out field is set by an
 environment variable. A new data folder starts empty: existing cases are not moved.
+
+## Dashboard
+
+The chart shows the packets of one capture of the active case over time (choose it at
+the top right). Each bar is one sixtieth of the capture. Under it, every finding spans
+the time of its first to last record; click one to open it. The counts above cover
+all cases.
 
 ## 1. Case and evidence
 

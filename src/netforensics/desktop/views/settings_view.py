@@ -7,6 +7,7 @@ from pathlib import Path
 
 from PySide6.QtCore import Qt, QThreadPool
 from PySide6.QtWidgets import (
+    QApplication,
     QComboBox,
     QFileDialog,
     QFormLayout,
@@ -29,10 +30,16 @@ from netforensics.config.editor import (
     save_form,
     threshold_text,
 )
-from netforensics.config.settings import DEFAULT_ZEEK_PATH, VALID_LOG_LEVELS, ConfigError
+from netforensics.config.settings import (
+    DEFAULT_ZEEK_PATH,
+    VALID_LOG_LEVELS,
+    VALID_THEMES,
+    ConfigError,
+)
 from netforensics.core.detection import rules
 from netforensics.core.engines.probe import probe_tshark, probe_zeek
-from netforensics.desktop.views.common import selectable_label, view_layout
+from netforensics.desktop.theme import apply_theme
+from netforensics.desktop.views.common import primary, selectable_label, view_layout
 from netforensics.desktop.workers.task import BackgroundTask
 
 _RULE_NAMES = {
@@ -77,8 +84,8 @@ class SettingsView(QWidget):
         root = view_layout(
             self,
             "Settings",
-            "Saved to settings.json on this computer. Changes take effect the next time "
-            "NetForensics starts.",
+            "Saved to settings.json on this computer. The appearance changes at once; other "
+            "changes take effect the next time NetForensics starts.",
         )
         file_label = selectable_label()
         file_label.setText(f"File: {settings_file}")
@@ -98,7 +105,7 @@ class SettingsView(QWidget):
         root.addWidget(scroll, 1)
 
         buttons = QHBoxLayout()
-        self.save_button = QPushButton("Save")
+        self.save_button = primary(QPushButton("Save"))
         self.save_button.clicked.connect(self.save)
         revert_button = QPushButton("Discard changes")
         revert_button.clicked.connect(self.reload)
@@ -113,8 +120,12 @@ class SettingsView(QWidget):
         self.reload()
 
     def _general_group(self) -> QGroupBox:
-        group = QGroupBox("Data and logging")
+        group = QGroupBox("General")
         form = QFormLayout(group)
+        self.theme_box = QComboBox()
+        for name in VALID_THEMES:
+            self.theme_box.addItem(name.capitalize(), name)
+        form.addRow("Appearance", self.theme_box)
         self.data_dir_edit = QLineEdit()
         self.data_dir_button = QPushButton("Browse…")
         self.data_dir_button.clicked.connect(self._choose_data_dir)
@@ -123,6 +134,7 @@ class SettingsView(QWidget):
         note.setText(
             "Holds the database, logs and reports. Changing it does not move existing cases."
         )
+        note.setWordWrap(False)
         form.addRow("", note)
         self.log_level_box = QComboBox()
         self.log_level_box.addItems(VALID_LOG_LEVELS)
@@ -209,6 +221,7 @@ class SettingsView(QWidget):
         return SettingsForm(
             data_dir=self.data_dir_edit.text(),
             log_level=self.log_level_box.currentText(),
+            theme=self.theme_box.currentData(),
             tshark_path=self.tshark_edit.text(),
             zeek_path=self.zeek_edit.text(),
             zeek_distro=self.distro_edit.text(),
@@ -229,6 +242,7 @@ class SettingsView(QWidget):
         self.save_button.setEnabled(True)
         self.data_dir_edit.setText(stored.data_dir)
         self.log_level_box.setCurrentText(stored.log_level)
+        self.theme_box.setCurrentIndex(self.theme_box.findData(stored.theme))
         self.tshark_edit.setText(stored.tshark_path)
         self.zeek_edit.setText(stored.zeek_path)
         self.distro_edit.setText(stored.zeek_distro)
@@ -251,7 +265,11 @@ class SettingsView(QWidget):
         except (ConfigError, OSError) as exc:
             self.status_label.setText(f"Not saved. {exc}")
             return
-        if changed:
+        if "theme" in changed:
+            apply_theme(QApplication.instance(), self.theme_box.currentData())
+        if changed == ["theme"]:
+            self.status_label.setText("Saved. The new appearance is in use.")
+        elif changed:
             self.status_label.setText(
                 f"Saved: {', '.join(changed)}. Restart NetForensics to apply the changes."
             )

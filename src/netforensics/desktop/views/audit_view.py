@@ -38,6 +38,7 @@ class AuditView(QWidget):
         self.result_label = selectable_label()
         root.addWidget(self.result_label)
         self.table = RecordTable(["#", "Time (UTC)", "Action", "Entity", "Entity ID", "Details"])
+        self.table.empty_text = "No actions recorded yet."
         self.table.itemSelectionChanged.connect(self._selection_changed)
         root.addWidget(self.table, 1)
         self.details_label = selectable_label()

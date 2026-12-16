@@ -12,7 +12,8 @@ from netforensics.core.detection.service import DetectionService
 from netforensics.core.errors import OperationCancelled
 from netforensics.core.evidence.service import EvidenceService, VerificationResult
 from netforensics.core.models import Case, CaseStatus, Evidence, RunStatus, VerificationStatus
-from netforensics.desktop.views.common import RecordTable, selectable_label, view_layout
+from netforensics.desktop.theme import INTEGRITY_BADGES
+from netforensics.desktop.views.common import RecordTable, primary, selectable_label, view_layout
 from netforensics.desktop.workers.task import BackgroundTask, TaskFunction
 
 _STATUS_TEXT = {
@@ -69,7 +70,7 @@ class EvidenceView(QWidget):
         root.addWidget(self.case_label)
 
         buttons = QHBoxLayout()
-        self.import_button = QPushButton("Import capture…")
+        self.import_button = primary(QPushButton("Import capture…"))
         self.import_button.clicked.connect(self._choose_file)
         self.verify_button = QPushButton("Verify integrity")
         self.verify_button.clicked.connect(self.verify_selected)
@@ -93,6 +94,7 @@ class EvidenceView(QWidget):
         self.table = RecordTable(
             ["File", "Format", "Size (bytes)", "Imported (UTC)", "Integrity", "SHA-256"]
         )
+        self.table.badge_column("Integrity", INTEGRITY_BADGES)
         self.table.itemSelectionChanged.connect(self._selection_changed)
         root.addWidget(self.table, 1)
 
@@ -120,6 +122,11 @@ class EvidenceView(QWidget):
             self.case_label.setText(f"Active case: {case.name} ({case.status})")
         else:
             self.case_label.setText("No active case. Create or select one in Cases.")
+        self.table.empty_text = (
+            "No evidence in this case. Press Import capture to add a PCAP or PCAPNG file."
+            if case
+            else "Choose a case in Cases first."
+        )
         self.table.set_rows(
             [
                 (

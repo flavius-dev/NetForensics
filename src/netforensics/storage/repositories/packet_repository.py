@@ -86,5 +86,21 @@ class PacketRepository:
         ).fetchone()
         return int(row[0] or 0)
 
+    def time_histogram(self, run_id: str, bins: int) -> tuple[int, int, tuple[int, ...]] | None:
+        """``(first timestamp, slice width, packets per slice)``; ``None`` without packets."""
+        first, last = self._conn.execute(
+            "SELECT MIN(ts_ns), MAX(ts_ns) FROM packets WHERE run_id = ?", (run_id,)
+        ).fetchone()
+        if first is None:
+            return None
+        width = (last - first) // bins + 1
+        counts = [0] * bins
+        for index, count in self._conn.execute(
+            "SELECT (ts_ns - ?) / ?, COUNT(*) FROM packets WHERE run_id = ? GROUP BY 1",
+            (first, width, run_id),
+        ):
+            counts[index] = count
+        return first, width, tuple(counts)
+
     def delete_run(self, run_id: str) -> None:
         self._conn.execute("DELETE FROM packets WHERE run_id = ?", (run_id,))

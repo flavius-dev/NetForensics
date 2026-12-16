@@ -1,4 +1,4 @@
-"""Draw the application icon and write it as a multi-size ``.ico`` file.
+"""Draw the application icon and the check marks of the two themes.
 
 The icon is original work: a lens over three linked hosts, one of them marked.
 
@@ -14,6 +14,8 @@ from pathlib import Path
 
 from PySide6.QtCore import QBuffer, QIODevice, QPointF, QRectF, Qt
 from PySide6.QtGui import QColor, QGuiApplication, QImage, QPainter, QPen
+
+from netforensics.desktop.theme import THEMES
 
 SIZES = (16, 24, 32, 48, 64, 128, 256)
 TARGET = (
@@ -95,10 +97,24 @@ def ico_bytes() -> bytes:
     return header + directory + b"".join(images)
 
 
+def check_mark(color: str) -> QImage:
+    """The tick inside a checked box, in the colour that reads on the accent."""
+    image = QImage(28, 28, QImage.Format.Format_ARGB32_Premultiplied)
+    image.fill(Qt.GlobalColor.transparent)
+    painter = QPainter(image)
+    painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+    painter.setPen(_pen(QColor(color), 4))
+    painter.drawPolyline([QPointF(6, 15), QPointF(12, 21), QPointF(22, 8)])
+    painter.end()
+    return image
+
+
 def main() -> None:
     app = QGuiApplication.instance() or QGuiApplication(sys.argv[:1])
     TARGET.parent.mkdir(parents=True, exist_ok=True)
     TARGET.write_bytes(ico_bytes())
+    for name, theme in THEMES.items():
+        check_mark(theme.on_accent).save(str(TARGET.with_name(f"check-{name}.png")))
     if preview := sys.argv[1:2]:
         sheet = QImage(560, 280, QImage.Format.Format_ARGB32_Premultiplied)
         sheet.fill(QColor("#e8edf2"))

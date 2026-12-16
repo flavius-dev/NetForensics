@@ -12,7 +12,7 @@ from netforensics.core.cases import CaseService
 from netforensics.core.errors import NetForensicsError
 from netforensics.core.models import Case, CaseStatus
 from netforensics.desktop.dialogs.case_dialog import CaseDialog
-from netforensics.desktop.views.common import RecordTable, selectable_label, view_layout
+from netforensics.desktop.views.common import RecordTable, primary, selectable_label, view_layout
 
 
 class CasesView(QWidget):
@@ -30,7 +30,7 @@ class CasesView(QWidget):
             "Cases are stored locally. They can be closed or archived, never deleted.",
         )
         buttons = QHBoxLayout()
-        self.new_button = self._button(buttons, "New case…", self._new_case)
+        self.new_button = primary(self._button(buttons, "New case…", self._new_case))
         self.edit_button = self._button(buttons, "Edit…", self._edit_case)
         self.activate_button = self._button(buttons, "Set as active", self.activate_selected)
         self.close_button = self._button(
@@ -46,6 +46,7 @@ class CasesView(QWidget):
         root.addLayout(buttons)
 
         self.table = RecordTable(["Name", "Status", "Analyst", "Created (UTC)", "Description"])
+        self.table.empty_text = "No cases yet. Press New case to start one."
         self.table.itemSelectionChanged.connect(self._update_buttons)
         self.table.cellDoubleClicked.connect(lambda *_: self.activate_selected())
         root.addWidget(self.table, 1)

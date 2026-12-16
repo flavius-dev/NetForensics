@@ -15,6 +15,7 @@ from netforensics.app.instance import lock_data_dir
 from netforensics.config.settings import ConfigError, load_settings
 from netforensics.core.recovery import recover
 from netforensics.desktop.pdf_process import RENDER_OPTION, run_renderer
+from netforensics.desktop.theme import apply_theme
 from netforensics.logging_setup import LOGGER_NAME
 from netforensics.storage.database import DatabaseError
 
@@ -46,6 +47,7 @@ def main(argv: list[str] | None = None) -> int:
     # Imported after bootstrap so a startup failure does not need the full UI.
     from netforensics.desktop.windows.main_window import MainWindow
 
+    apply_theme(app, context.settings.theme)
     window = MainWindow(context)
     window.show()
     exit_code = app.exec()

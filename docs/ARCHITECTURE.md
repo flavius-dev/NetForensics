@@ -51,6 +51,10 @@ Startup errors are shown in a dialog and the app exits with code 2.
 | `zeek_distro` | `NETFORENSICS_ZEEK_DISTRO` | the default WSL distribution |
 | settings file location | `NETFORENSICS_CONFIG_DIR` | `%APPDATA%\NetForensics\settings.json` |
 
+`theme` (`dark` or `light`, default `dark`) exists only in the file. Colours are in
+`desktop/theme.py`; custom-painted widgets (`desktop/widgets/`) read the palette.
+Reports keep their own light style for printing.
+
 The Settings screen writes the file through `config/editor.py`, which applies the
 start-up validation, keeps unknown keys, leaves environment-provided settings alone
 and replaces the file atomically. Services read settings at start-up only.

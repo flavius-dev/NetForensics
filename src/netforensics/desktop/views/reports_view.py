@@ -20,7 +20,7 @@ from PySide6.QtWidgets import (
 
 from netforensics.core.evidence.service import EvidenceService
 from netforensics.core.models import Case, VerificationStatus
-from netforensics.desktop.views.common import selectable_label, view_layout
+from netforensics.desktop.views.common import primary, selectable_label, view_layout
 from netforensics.desktop.workers.task import BackgroundTask
 from netforensics.reporting.service import FORMATS, ReportResult, ReportService
 
@@ -70,7 +70,7 @@ class ReportsView(QWidget):
         root.addWidget(self.statement_edit, 1)
 
         buttons = QHBoxLayout()
-        self.generate_button = QPushButton("Generate report")
+        self.generate_button = primary(QPushButton("Generate report"))
         self.generate_button.clicked.connect(self.generate)
         self.cancel_button = QPushButton("Cancel")
         self.cancel_button.clicked.connect(self.cancel)

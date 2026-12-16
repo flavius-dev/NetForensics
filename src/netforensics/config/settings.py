@@ -43,7 +43,16 @@ ENV_ZEEK_DISTRO = "NETFORENSICS_ZEEK_DISTRO"
 DEFAULT_ZEEK_PATH = "/opt/zeek/bin/zeek"
 
 VALID_LOG_LEVELS = ("DEBUG", "INFO", "WARNING", "ERROR")
-_KNOWN_KEYS = {"data_dir", "log_level", "tshark_path", "zeek_path", "zeek_distro", "detection"}
+VALID_THEMES = ("dark", "light")
+_KNOWN_KEYS = {
+    "data_dir",
+    "log_level",
+    "tshark_path",
+    "zeek_path",
+    "zeek_distro",
+    "detection",
+    "theme",
+}
 _DISTRO_NAME = re.compile(r"[A-Za-z0-9_][A-Za-z0-9_.-]*")
 
 
@@ -65,6 +74,7 @@ class AppSettings:
     zeek_distro: str | None = None
     """WSL distribution that has Zeek; ``None`` means the default one."""
     detection: DetectionThresholds = field(default_factory=DetectionThresholds)
+    theme: str = "dark"
 
     @property
     def database_path(self) -> Path:
@@ -155,6 +165,14 @@ def validate_log_level(value: Any, source: str) -> str:
     return value.upper()
 
 
+def validate_theme(value: Any, source: str) -> str:
+    if value not in VALID_THEMES:
+        raise ConfigError(
+            f"theme from {source} must be one of {', '.join(VALID_THEMES)}, got: {value!r}"
+        )
+    return value
+
+
 def validate_tool_path(value: Any, source: str) -> Path:
     # Existence is checked when the tool is used, so a missing tool never
     # prevents the application from starting.
@@ -219,6 +237,10 @@ def load_settings(
     elif "zeek_distro" in file_values:
         zeek_distro = validate_distro(file_values["zeek_distro"], str(settings_file))
 
+    theme = "dark"
+    if "theme" in file_values:
+        theme = validate_theme(file_values["theme"], str(settings_file))
+
     detection = DetectionThresholds()
     if "detection" in file_values:
         try:
@@ -228,6 +250,7 @@ def load_settings(
 
     return AppSettings(
         detection=detection,
+        theme=theme,
         zeek_path=zeek_path,
         zeek_distro=zeek_distro,
         data_dir=data_dir,

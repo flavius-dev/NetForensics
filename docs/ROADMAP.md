@@ -150,7 +150,10 @@ each takes 6.5 s to lay out as PDF and pauses the window for about 4 s.
 - **Part 1, done:** Settings screen (tool paths with a version test, WSL distribution,
   data folder, log level, detection thresholds); original application icon for the
   window, taskbar and executable (`scripts/make_icon.py`).
-- Part 2: new visual design (dark and light themes, icon sidebar, activity chart).
+- **Part 2, done:** dark theme (default) and light theme, chosen in Settings; sidebar
+  with drawn icons grouped by stage; dashboard chart of packets over time with the
+  findings marked (click opens one); badges for severity, link certainty and
+  integrity; empty states that say what to do next.
 - Part 3: code quality scan clean-up, new screenshots, new archive, documentation.
 
 ## Fixed after Phase 1

@@ -3,9 +3,10 @@
 from __future__ import annotations
 
 import html
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 
-from PySide6.QtCore import Qt, Signal
+from PySide6.QtCore import QEvent, Qt, Signal
+from PySide6.QtGui import QPainter, QPalette
 from PySide6.QtWidgets import (
     QAbstractItemView,
     QHBoxLayout,
@@ -13,6 +14,7 @@ from PySide6.QtWidgets import (
     QLabel,
     QLineEdit,
     QPushButton,
+    QScrollArea,
     QTableWidget,
     QTableWidgetItem,
     QVBoxLayout,
@@ -21,6 +23,8 @@ from PySide6.QtWidgets import (
 
 from netforensics.core.filters import RecordFilter, parse_filter
 from netforensics.core.navigation import Target
+from netforensics.desktop.theme import Badge
+from netforensics.desktop.widgets.badges import BadgeDelegate
 
 _KEY_ROLE = Qt.ItemDataRole.UserRole
 
@@ -40,6 +44,12 @@ def view_layout(view: QWidget, title: str, subtitle: str) -> QVBoxLayout:
     return root
 
 
+def primary(button: QPushButton) -> QPushButton:
+    """Mark the main action of a view."""
+    button.setProperty("primary", True)
+    return button
+
+
 def selectable_label() -> QLabel:
     """A wrapping plain-text label the analyst can copy from."""
     label = QLabel()
@@ -49,6 +59,17 @@ def selectable_label() -> QLabel:
     label.setTextFormat(Qt.TextFormat.PlainText)
     label.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
     return label
+
+
+def scrolling(label: QLabel, height: int = 96) -> QScrollArea:
+    """Keep a long text from squeezing the table above it."""
+    area = QScrollArea()
+    area.setWidgetResizable(True)
+    area.setFrameShape(QScrollArea.Shape.NoFrame)
+    area.setFixedHeight(height)
+    label.setAlignment(Qt.AlignmentFlag.AlignTop | Qt.AlignmentFlag.AlignLeft)
+    area.setWidget(label)
+    return area
 
 
 class FilterBar(QWidget):
@@ -125,10 +146,42 @@ class RecordTable(QTableWidget):
         self.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
         self.setSelectionMode(QAbstractItemView.SelectionMode.SingleSelection)
         self.setAlternatingRowColors(True)
+        self.setShowGrid(False)
+        self.setWordWrap(False)
+        self.empty_text = "No rows to show."
+        """Shown in the middle of the table while it has no rows."""
         self.verticalHeader().setVisible(False)
         header = self.horizontalHeader()
         header.setSectionResizeMode(QHeaderView.ResizeMode.Interactive)
         header.setStretchLastSection(True)
+        self._content_width = 0
+
+    def badge_column(self, header: str, badges: Mapping[str, Badge]) -> None:
+        """Draw the known values of a column as badges."""
+        for column in range(self.columnCount()):
+            if self.horizontalHeaderItem(column).text() == header:
+                self.setItemDelegateForColumn(column, BadgeDelegate(badges, self))
+
+    def paintEvent(self, event: QEvent) -> None:
+        super().paintEvent(event)
+        if self.rowCount() or not self.empty_text:
+            return
+        painter = QPainter(self.viewport())
+        painter.setPen(self.palette().color(QPalette.ColorRole.PlaceholderText))
+        painter.drawText(
+            self.viewport().rect().adjusted(24, 24, -24, -24),
+            Qt.AlignmentFlag.AlignCenter | Qt.TextFlag.TextWordWrap,
+            self.empty_text,
+        )
+
+    def _fill_width(self) -> None:
+        """Stretch the last column into free space; otherwise let the table scroll."""
+        fits = self._content_width <= self.viewport().width()
+        self.horizontalHeader().setStretchLastSection(fits)
+
+    def resizeEvent(self, event: QEvent) -> None:
+        super().resizeEvent(event)
+        self._fill_width()
 
     def set_rows(self, rows: Sequence[tuple[str, Sequence[str]]]) -> None:
         """Replace the content, keeping the selection if its key still exists."""
@@ -141,7 +194,10 @@ class RecordTable(QTableWidget):
                 item = QTableWidgetItem(value)
                 item.setData(_KEY_ROLE, key)
                 self.setItem(row, column, item)
+        self.horizontalHeader().setStretchLastSection(False)
         self.resizeColumnsToContents()
+        self._content_width = self.horizontalHeader().length()
+        self._fill_width()
         self.blockSignals(False)
         if selected is not None:
             self.select_key(selected)

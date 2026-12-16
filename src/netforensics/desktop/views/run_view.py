@@ -15,6 +15,7 @@ from netforensics.desktop.views.common import (
     FilterBar,
     NavigationBar,
     RecordTable,
+    scrolling,
     selectable_label,
     view_layout,
 )
@@ -88,6 +89,9 @@ class RunView(QWidget):
         root.addWidget(self.run_label)
 
         self.table = RecordTable(headers)
+        self.table.empty_text = (
+            f"No {self.noun} to show. Analyze evidence in Evidence Manager, or loosen the filters."
+        )
         self.table.itemSelectionChanged.connect(self._selection_changed)
         root.addWidget(self.table, 1)
 
@@ -104,7 +108,7 @@ class RunView(QWidget):
         root.addLayout(paging)
 
         self.details_label = selectable_label()
-        root.addWidget(self.details_label)
+        root.addWidget(scrolling(self.details_label))
         self.navigation_bar = NavigationBar()
         root.addWidget(self.navigation_bar)
 

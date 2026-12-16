@@ -43,6 +43,7 @@ class SettingsForm:
     zeek_distro: str
     detection: Mapping[str, Mapping[str, str]]
     """Rule ID to threshold name to value."""
+    theme: str = "dark"
 
 
 def environment_overrides(env: Mapping[str, str]) -> dict[str, str]:
@@ -67,6 +68,7 @@ def load_form(settings_file: Path, env: Mapping[str, str]) -> SettingsForm:
         zeek_path=loaded.zeek_path,
         zeek_distro=loaded.zeek_distro or "",
         detection=threshold_text(loaded.detection),
+        theme=loaded.theme,
     )
 
 
@@ -102,6 +104,7 @@ def _file_values(
     tshark = form.tshark_path.strip()
     zeek = form.zeek_path.strip()
     distro = form.zeek_distro.strip()
+    theme = config.validate_theme(form.theme, _SOURCE)
     keep_data_dir = "data_dir" in stored or data_dir != config.default_data_dir(env)
     values: dict[str, Any] = {
         "data_dir": str(data_dir) if keep_data_dir else None,
@@ -110,6 +113,7 @@ def _file_values(
         "zeek_path": None,
         "zeek_distro": config.validate_distro(distro, _SOURCE) if distro else None,
         "detection": _changed_thresholds(form) or None,
+        "theme": theme if "theme" in stored or theme != "dark" else None,
     }
     if zeek and zeek != config.DEFAULT_ZEEK_PATH:
         values["zeek_path"] = config.validate_zeek_path(zeek, _SOURCE)

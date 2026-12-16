@@ -4,11 +4,13 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from PySide6.QtGui import QCloseEvent
+from PySide6.QtCore import Qt
+from PySide6.QtGui import QCloseEvent, QIcon
 from PySide6.QtWidgets import (
     QHBoxLayout,
     QLabel,
     QListWidget,
+    QListWidgetItem,
     QMainWindow,
     QStackedWidget,
     QVBoxLayout,
@@ -17,6 +19,7 @@ from PySide6.QtWidgets import (
 
 from netforensics import APP_NAME, __version__
 from netforensics.app.bootstrap import AppContext
+from netforensics.core.activity import ActivityService
 from netforensics.core.analysis import AnalysisService
 from netforensics.core.audit import AuditService
 from netforensics.core.cases import CaseService
@@ -28,6 +31,7 @@ from netforensics.core.navigation import NavigationService, Target
 from netforensics.core.protocols import ProtocolService
 from netforensics.core.timeline import TimelineService
 from netforensics.desktop.pdf_process import PdfProcessRenderer
+from netforensics.desktop.theme import ICON_PATH
 from netforensics.desktop.views.audit_view import AuditView
 from netforensics.desktop.views.cases_view import CasesView
 from netforensics.desktop.views.connections_view import ConnectionsView
@@ -40,6 +44,7 @@ from netforensics.desktop.views.protocol_view import ProtocolView
 from netforensics.desktop.views.reports_view import ReportsView
 from netforensics.desktop.views.settings_view import SettingsView
 from netforensics.desktop.views.timeline_view import TimelineView
+from netforensics.desktop.widgets.navigation import KEY_ROLE, NavigationDelegate
 from netforensics.desktop.windows.geometry import initial_window_geometry
 from netforensics.reporting.service import ReportService
 from netforensics.storage.repositories.stats_repository import DashboardStats, StatsRepository
@@ -87,6 +92,10 @@ SECTIONS: tuple[Section, ...] = (
 )
 
 
+# The first section of each group in the sidebar.
+_GROUPS = {"cases": "Case", "packets": "Traffic", "timeline": "Results", "audit": "Record"}
+
+
 class MainWindow(QMainWindow):
     def __init__(self, context: AppContext, parent: QWidget | None = None) -> None:
         super().__init__(parent)
@@ -102,19 +111,29 @@ class MainWindow(QMainWindow):
         layout.setSpacing(0)
 
         sidebar = QWidget()
-        sidebar.setFixedWidth(220)
+        sidebar.setObjectName("Sidebar")
+        sidebar.setAttribute(Qt.WidgetAttribute.WA_StyledBackground)
+        sidebar.setFixedWidth(224)
         sidebar_layout = QVBoxLayout(sidebar)
         sidebar_layout.setContentsMargins(0, 0, 0, 0)
         sidebar_layout.setSpacing(0)
+        brand = QHBoxLayout()
+        brand.setContentsMargins(18, 14, 12, 8)
+        brand.setSpacing(10)
+        mark = QLabel()
+        mark.setPixmap(QIcon(str(ICON_PATH)).pixmap(28, 28))
         header = QLabel(APP_NAME)
         header.setObjectName("NavHeader")
-        sidebar_layout.addWidget(header)
+        brand.addWidget(mark)
+        brand.addWidget(header, 1)
+        sidebar_layout.addLayout(brand)
 
         self.navigation = QListWidget()
         self.navigation.setObjectName("Navigation")
+        self.navigation.setItemDelegate(NavigationDelegate(_GROUPS, self.navigation))
+        self.navigation.setMouseTracking(True)
         self.stack = QStackedWidget()
 
-        self.dashboard = DashboardView(self._load_dashboard_stats)
         self.cases_view = CasesView(CaseService(context.database))
         evidence = EvidenceService(context.database)
         settings = context.settings
@@ -125,6 +144,8 @@ class MainWindow(QMainWindow):
             zeek_factory=lambda: locate_zeek(settings.zeek_path, settings.zeek_distro),
         )
         detection = DetectionService(context.database, settings.detection)
+        activity = ActivityService(context.database, evidence, detection)
+        self.dashboard = DashboardView(self._load_dashboard_stats, activity.overview)
         navigation = NavigationService(context.database)
         self.evidence_view = EvidenceView(evidence, analysis, detection)
         self.findings_view = FindingsView(evidence, detection, navigation)
@@ -156,7 +177,9 @@ class MainWindow(QMainWindow):
             "settings": self.settings_view,
         }
         for section in SECTIONS:
-            self.navigation.addItem(section.title)
+            item = QListWidgetItem(section.title)
+            item.setData(KEY_ROLE, section.key)
+            self.navigation.addItem(item)
             view = views.get(section.key)
             if view is None:
                 view = PlannedView(section.title, section.phase, section.summary)
@@ -171,6 +194,8 @@ class MainWindow(QMainWindow):
             *self.protocol_views.values(),
         ):
             view.navigation_bar.requested.connect(self.navigate)
+        self.dashboard.requested.connect(self.navigate)
+        self.dashboard.section_requested.connect(self.open_section)
         self.evidence_view.data_changed.connect(self.dashboard.refresh)
         self.findings_view.data_changed.connect(self.dashboard.refresh)
         self.reports_view.data_changed.connect(self.dashboard.refresh)
@@ -197,9 +222,11 @@ class MainWindow(QMainWindow):
 
     def navigate(self, target: Target) -> None:
         """Switch to the view a navigation button leads to."""
-        row = [section.key for section in SECTIONS].index(target.section)
-        self.navigation.setCurrentRow(row)
-        self.stack.widget(row).open(target)
+        self.open_section(target.section)
+        self.stack.currentWidget().open(target)
+
+    def open_section(self, key: str) -> None:
+        self.navigation.setCurrentRow([section.key for section in SECTIONS].index(key))
 
     def _set_active_case(self, case: Case | None) -> None:
         self.evidence_view.set_case(case)
@@ -210,7 +237,7 @@ class MainWindow(QMainWindow):
         for view in self.protocol_views.values():
             view.set_case(case)
         self.reports_view.set_case(case)
-        self.dashboard.set_active_case(case.name if case else None)
+        self.dashboard.set_active_case(case)
 
     def closeEvent(self, event: QCloseEvent) -> None:
         self.settings_view.shutdown()

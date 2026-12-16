@@ -46,7 +46,7 @@ where = ["src"]
 
 [tool.setuptools.package-data]
 "netforensics.storage.migrations" = ["*.sql"]
-"netforensics.desktop" = ["resources/*.ico"]
+"netforensics.desktop" = ["resources/*.ico", "resources/*.png"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

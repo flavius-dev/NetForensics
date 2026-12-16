@@ -9,7 +9,7 @@ from PySide6.QtGui import QIcon
 from PySide6.QtWidgets import QApplication, QStyleFactory
 
 from netforensics import APP_NAME, __version__
-from netforensics.desktop.theme import ICON_PATH, STYLESHEET, light_palette
+from netforensics.desktop.theme import ICON_PATH, apply_theme
 
 
 def _identify_to_taskbar() -> None:
@@ -31,6 +31,6 @@ def create_qt_application(argv: Sequence[str]) -> QApplication:
     app.setApplicationVersion(__version__)
     app.setOrganizationName(APP_NAME)
     app.setStyle(QStyleFactory.create("Fusion"))
-    app.setPalette(light_palette())
-    app.setStyleSheet(STYLESHEET)
+    # The default until the settings are read.
+    apply_theme(app, "dark")
     return app

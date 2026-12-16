@@ -5,13 +5,13 @@ from dataclasses import replace
 from pathlib import Path
 
 import pytest
-from PySide6.QtGui import QIcon
+from PySide6.QtGui import QIcon, QPalette
 
 from netforensics.config.editor import load_form, save_form
 from netforensics.config.settings import ConfigError, load_settings
 from netforensics.core.engines.probe import probe_tshark, probe_zeek
 from netforensics.core.errors import ToolError
-from netforensics.desktop.theme import ICON_PATH
+from netforensics.desktop.theme import ICON_PATH, THEMES
 from netforensics.desktop.views.settings_view import SettingsView
 
 
@@ -164,7 +164,34 @@ def test_settings_view_locks_environment_values(qtbot, settings_file, config_env
 
 
 @pytest.mark.gui
+def test_settings_view_changes_the_appearance_at_once(
+    qtbot, qapp, settings_file, config_env
+) -> None:
+    before = qapp.palette(), qapp.styleSheet()
+    view = SettingsView(settings_file, config_env)
+    qtbot.addWidget(view)
+    try:
+        view.theme_box.setCurrentIndex(view.theme_box.findData("light"))
+        view.save()
+        assert view.status_label.text() == "Saved. The new appearance is in use."
+        assert qapp.palette().color(QPalette.ColorRole.Window).lightness() > 200
+        assert load_settings(settings_file=settings_file, env=config_env).theme == "light"
+    finally:
+        qapp.setPalette(before[0])
+        qapp.setStyleSheet(before[1])
+
+
+def test_unknown_theme_is_rejected(tmp_path: Path) -> None:
+    path = tmp_path / "settings.json"
+    path.write_text('{"theme": "neon"}')
+    with pytest.raises(ConfigError, match="theme"):
+        load_settings(settings_file=path, env={})
+
+
+@pytest.mark.gui
 def test_application_icon_loads(qapp) -> None:
+    for theme in THEMES:
+        assert (ICON_PATH.parent / f"check-{theme}.png").is_file()
     icon = QIcon(str(ICON_PATH))
     assert not icon.isNull()
     assert not icon.pixmap(256, 256).isNull()
