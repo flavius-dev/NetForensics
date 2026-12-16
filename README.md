@@ -1,60 +1,130 @@
-# NetForensics
+<div align="center">
 
-NetForensics is an open-source desktop workstation for **offline** analysis of
-network captures (PCAP/PCAPNG). Its goal is to reconstruct what happened in a
-capture — connections, DNS, HTTP, TLS, timelines and suspicious patterns — and
-to link every finding to the evidence that supports it.
+# 🔍 NetForensics
 
-> **Project status: pre-alpha (Phase 5 of 9).** Cases can be managed, captures
-> integrity-checked, analyzed with TShark (packets) and Zeek (connections), and
-> browsed on a correlated timeline.
-> **There is no detection or reporting yet.**
-> See [docs/ROADMAP.md](docs/ROADMAP.md) for what is implemented and what is planned.
+### Offline network forensics, where every answer points back to its evidence.
 
-## Principles
+Open a capture. See what happened. Know **how sure** you can be.
 
-- Every finding must be explainable, traceable, reproducible and linked to its source evidence.
-- Original evidence is never modified; integrity is verified with SHA-256.
-- Suspicious patterns are reported as indicators, never as confirmed malicious activity.
-- Offline by default: no cloud processing, no telemetry, no uploads.
-- Defensive analysis of authorized evidence only. No live capture or offensive features.
+![Status](https://img.shields.io/badge/status-pre--alpha-orange)
+![Python](https://img.shields.io/badge/python-3.11%2B-3776AB?logo=python&logoColor=white)
+![Qt](https://img.shields.io/badge/GUI-PySide6-41CD52?logo=qt&logoColor=white)
+![TShark](https://img.shields.io/badge/engine-TShark-1679A7?logo=wireshark&logoColor=white)
+![Zeek](https://img.shields.io/badge/engine-Zeek-777BB4)
+![Offline](https://img.shields.io/badge/network_calls-none-2ea44f)
+![License](https://img.shields.io/badge/license-Apache--2.0-blue)
 
-NetForensics is **not** a certified forensic tool and makes no claim of legal admissibility.
+<img src="docs/images/timeline.png" alt="Correlated timeline showing TShark and Zeek results side by side" width="900">
 
-## Feature status
+<sub>Synthetic demo traffic using documentation address ranges. No real network data.</sub>
 
-| Area | Status |
+</div>
+
+---
+
+## Why NetForensics?
+
+TShark tells you what is in each **frame**. Zeek tells you what each
+**connection** did. Zeek records carry no frame number, so joining the two means
+inferring it, and usually you do that in your head.
+
+NetForensics does it in the open: both engines feed one timeline, and every link
+between them is **labelled with how it was established**. When several matches are
+possible they are kept, never silently picked from.
+
+| Link | What it takes |
 |---|---|
-| Desktop shell (PySide6), navigation, dashboard | Implemented (Phase 1) |
-| Settings, structured logging, SQLite schema + migrations | Implemented (Phase 1) |
-| Cases, evidence import, SHA-256 verification, audit log | Implemented (Phase 2) |
-| TShark packet and protocol metadata, basic packet list | Implemented (Phase 3) |
-| Zeek log analysis (via WSL2 on Windows), basic connection list | Implemented (Phase 4) |
-| Normalization, TShark/Zeek correlation, timeline | Implemented (Phase 5) |
-| Detection rules NET-001 … NET-005 | Planned (Phase 6) |
-| Analysis views (packets, DNS, HTTP, TLS, findings) | Planned (Phase 7) |
-| HTML / JSON / PDF reports | Planned (Phase 8) |
+| 🟢 **exact** | Same endpoints, same protocol values (DNS ID and name, HTTP method and URI, TLS server name), same microsecond, one candidate |
+| 🔵 **strong** | One candidate, and the frame falls inside the connection's lifetime |
+| 🟡 **probabilistic** | Several candidates, or only close in time |
 
-## Quick start (Windows 11, development)
+## ✨ What works today
+
+- 🗂️ **Case management** with evidence referenced in place, never copied or modified
+- 🔐 **SHA-256** at import, verified again before and after every analysis
+- 📜 **Hash-chained audit log**: tamper-evident
+- 📦 **Packet Explorer** built on TShark, with frame numbers
+- 🌐 **Connections** and DNS / HTTP / TLS records from Zeek
+- 🧵 **Correlated timeline** with filters by time, address, protocol and type
+- 🙈 **Secret masking**: URL parameter values are hidden before anything is stored
+- ⏱️ **Responsive UI**: analysis runs in the background and can be cancelled
+
+<div align="center">
+<img src="docs/images/dashboard.png" alt="Dashboard with case, packet, connection and DNS counts" width="440">
+<img src="docs/images/connections.png" alt="Zeek connections view with protocol details" width="440">
+</div>
+
+## ⚙️ How it works
+
+```mermaid
+flowchart LR
+    P[("PCAP / PCAPNG")] --> H["SHA-256<br/>verify"]
+    H --> T["TShark<br/>frames and events"]
+    H --> Z["Zeek<br/>connections and records"]
+    T --> C{"Correlation<br/>exact · strong · probabilistic"}
+    Z --> C
+    C --> DB[("SQLite<br/>metadata only")]
+    DB --> UI["Timeline · Packets · Connections"]
+```
+
+The engine has no GUI dependency, and no packet payload is written to the
+database. Details: [Architecture](docs/ARCHITECTURE.md).
+
+## 📊 Measured
+
+200,000 synthetic packets on an i7-8750H laptop with 16 GB RAM:
+
+| Step | Result |
+|---|---|
+| Both analyses + correlation | 63 s |
+| Open or filter a 100,001-row timeline | ~0.3 s |
+| Database size / peak application memory | 208 MB / 270 MB |
+
+## 🚀 Quick start (Windows 11)
+
+**Requirements:** Python 3.11+, Wireshark (for TShark), and Zeek inside WSL2.
+See the [installation guide](docs/INSTALLATION.md).
+
+From the cloned repository folder:
 
 ```powershell
-cd D:\Programs\NetForensics
-powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\setup_dev.ps1
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\setup_dev.ps1 -DataDir "D:\NetForensicsData"
 .\.venv\Scripts\python.exe -m netforensics
 ```
 
-Details: [docs/INSTALLATION.md](docs/INSTALLATION.md) and [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md).
+## 🗺️ Roadmap
 
-## Documentation
+- [x] Foundation: settings, logging, database, desktop shell
+- [x] Cases, evidence integrity, audit log
+- [x] TShark analysis
+- [x] Zeek analysis
+- [x] Correlation and timeline
+- [ ] **Detection rules**: connection retries, port scans, unusual DNS, beaconing, volume ← *next*
+- [ ] Dedicated DNS, HTTP, TLS and findings views
+- [ ] HTML, JSON and PDF reports
+- [ ] Packaging and v0.1.0
 
-- [Architecture](docs/ARCHITECTURE.md)
-- [Roadmap and status](docs/ROADMAP.md)
-- [Installation](docs/INSTALLATION.md)
-- [Development](docs/DEVELOPMENT.md)
-- [Security policy](SECURITY.md)
-- [Contributing](CONTRIBUTING.md)
+## 🧭 Principles
 
-## License
+- Every finding must be explainable, traceable, reproducible and linked to its source evidence.
+- Suspicious patterns are **indicators**, never confirmed malicious activity.
+- Offline by default: no cloud, no telemetry, no uploads.
+- Defensive analysis of authorized evidence only. No live capture or offensive features.
 
-Apache License 2.0 (see [LICENSE](LICENSE)). External tools (TShark, Zeek) are
-used as separate programs and are not bundled; their licenses apply to them.
+> [!IMPORTANT]
+> NetForensics is pre-alpha. It is **not** a certified forensic tool and makes no
+> claim of legal admissibility. Detection and reporting are not implemented yet.
+
+## 📚 Documentation
+
+[Architecture](docs/ARCHITECTURE.md) ·
+[Roadmap](docs/ROADMAP.md) ·
+[Installation](docs/INSTALLATION.md) ·
+[Development](docs/DEVELOPMENT.md) ·
+[Security](SECURITY.md) ·
+[Contributing](CONTRIBUTING.md)
+
+## 📄 License
+
+[Apache License 2.0](LICENSE). TShark and Zeek are separate programs, not bundled;
+their own licenses apply.
