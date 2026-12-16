@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import html
 from collections.abc import Sequence
 
 from PySide6.QtCore import Qt, Signal
@@ -106,7 +107,9 @@ class NavigationBar(QWidget):
         self.buttons = []
         for position, target in enumerate(targets):
             button = QPushButton(target.button)
-            button.setToolTip(target.label)
+            # A tooltip renders anything that looks like markup, and labels can
+            # carry names taken from the capture.
+            button.setToolTip(f"<qt>{html.escape(target.label)}</qt>")
             button.clicked.connect(lambda _=False, t=target: self.requested.emit(t))
             self._layout.insertWidget(position, button)
             self.buttons.append(button)

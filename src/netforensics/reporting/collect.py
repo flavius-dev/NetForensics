@@ -19,6 +19,7 @@ from netforensics.core.evidence.service import VerificationResult
 from netforensics.core.formatting import endpoint_text, time_text
 from netforensics.core.models import AnalysisRun, Case, Evidence, RunStatus, VerificationStatus
 from netforensics.core.protocols import PROTOCOLS, capture_summaries
+from netforensics.reporting.paths import without_folders
 from netforensics.storage.repositories.finding_repository import Finding, FindingRepository
 from netforensics.storage.repositories.protocol_repository import ProtocolRepository
 from netforensics.storage.repositories.report_repository import ReportRepository
@@ -82,7 +83,7 @@ def _run(run: AnalysisRun, used: bool, item: Evidence) -> dict[str, Any]:
         "hashes_match_import": all(
             value == item.sha256_at_import for value in (run.sha256_before, run.sha256_after)
         ),
-        "error": run.error_message,
+        "error": without_folders(run.error_message, Path(item.original_path)),
     }
 
 
@@ -164,7 +165,7 @@ class EvidenceSection:
                 "status": str(integrity.status),
                 "expected_sha256": integrity.expected_sha256,
                 "actual_sha256": integrity.actual_sha256,
-                "message": integrity.message,
+                "message": without_folders(integrity.message, Path(item.original_path)),
             },
             # Oldest first.
             "analyses": [_run(run, run.run_id in used, item) for run in reversed(all_runs)],

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+import sqlite3
 import sys
 
 from PySide6.QtWidgets import QMessageBox
@@ -10,7 +11,9 @@ from PySide6.QtWidgets import QMessageBox
 from netforensics import APP_NAME
 from netforensics.app.application import create_qt_application
 from netforensics.app.bootstrap import bootstrap
-from netforensics.config.settings import ConfigError
+from netforensics.app.instance import lock_data_dir
+from netforensics.config.settings import ConfigError, load_settings
+from netforensics.core.recovery import recover
 from netforensics.logging_setup import LOGGER_NAME
 from netforensics.storage.database import DatabaseError
 
@@ -22,8 +25,16 @@ def main(argv: list[str] | None = None) -> int:
     app = create_qt_application(argv)
 
     try:
+        # Taken before the database is opened and held until the process ends.
+        lock = lock_data_dir(load_settings().data_dir)
+        if lock is None:
+            QMessageBox.information(
+                None, APP_NAME, f"{APP_NAME} is already running with this data folder."
+            )
+            return 3
         context = bootstrap()
-    except (ConfigError, DatabaseError, OSError) as exc:
+        recover(context.database, context.settings.temp_dir, context.settings.reports_dir)
+    except (ConfigError, DatabaseError, OSError, sqlite3.Error) as exc:
         # Logging may not be configured yet, so the user must see this directly.
         QMessageBox.critical(None, f"{APP_NAME} - startup error", str(exc))
         return 2

@@ -13,7 +13,7 @@ Last updated: 2026-12-16
 | 6 | Detection engine, NET-001 … NET-005 with positive/negative tests | **Done** (awaiting owner review) |
 | 7 | Analysis UI: packets, connections, DNS, HTTP, TLS, timeline, findings | **Done** (awaiting owner review) |
 | 8 | Reports: HTML, JSON, PDF, evidence manifest | **Done** (awaiting owner review) |
-| 9 | Quality, security review, packaging, v0.1.0 release | Planned |
+| 9 | Quality, security review, packaging, v0.1.0 release | **In progress** (part 1 of 3 done) |
 
 ## Phase 1 — delivered
 
@@ -121,6 +121,15 @@ Measured with 201,200 synthetic packets: all three formats in under 10 s, with
 the window pausing at most 0.4 s. A report listing 100 findings with 50 records
 each takes 6.5 s to lay out as PDF and pauses the window for about 4 s.
 
+## Phase 9, part 1 — delivered (security and robustness)
+
+- Reports no longer carry local folder names inside tool error messages.
+- Tooltips no longer interpret captured names as markup.
+- One instance per data folder; at start, interrupted analyses are marked failed
+  and leftover working folders are removed.
+- Tests with damaged traffic through TShark and Zeek, and an upgrade from an
+  older database schema. `pip-audit`: no known vulnerabilities.
+
 ## Fixed after Phase 1
 
 - Windows dark mode no longer leaks into Fusion widgets (explicit light `QPalette`).
@@ -132,7 +141,7 @@ each takes 6.5 s to lay out as PDF and pauses the window for about 4 s.
 - No Settings UI yet (edit `settings.json` or use env vars); not assigned to a phase.
 - Only capture headers are validated at import; record-level damage appears as a failed analysis.
 - Analysis is slow and storage heavy for large captures (see Phase 3 measurements).
-- A run interrupted by a crash stays `running`, with its partial rows.
+- The partial rows of an interrupted analysis stay in the database.
 - Packet Explorer filters do not search the Info text.
 - Jumps lead only to completed analyses. A connection's packets are matched by
   endpoints and time, and are marked ambiguous when connections overlap.
@@ -143,7 +152,6 @@ each takes 6.5 s to lay out as PDF and pauses the window for about 4 s.
 - Moved or renamed originals cannot be relinked.
 - PDF layout cannot be cancelled midway and can pause the window when a report
   has very many findings.
-- A forced exit during report generation can leave a `.partial-*` folder.
 - Reports are not signed; the manifest and audit log only make changes
   detectable.
 - The active case is not remembered between application starts.

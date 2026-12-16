@@ -252,3 +252,9 @@ folders.
 PDF needs Qt, so the report service takes a renderer: `desktop/pdf_report.py`
 lays out the HTML page on the worker thread. Text may wrap anywhere, so long
 unbroken values stay on the page.
+
+## Start-up
+
+`app/main.py` takes a lock on the data folder before opening the database. Then
+`core/recovery.py` marks analyses left `running` as failed (with an audit entry)
+and removes leftover `tshark-*`, `zeek-*` and `.partial-*` folders.

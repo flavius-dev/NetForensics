@@ -149,3 +149,21 @@ def test_cancelling_leaves_no_files(database: Database, tmp_path: Path) -> None:
 
     assert not list(reports.rglob("*.*"))
     assert "report.generated" not in [e.action for e in AuditService(database).recent()]
+
+
+def test_error_messages_do_not_name_local_folders(database: Database, tmp_path: Path) -> None:
+    evidence_id = analyzed(database, tmp_path)
+    _, original = case_of(database, evidence_id)
+    linux = "/mnt/" + original.drive[:1].lower() + original.as_posix()[2:]
+    message = f'tshark: The file "{original}" is damaged; see {linux} and {Path.home()}\\x'
+    with database.connection() as conn:
+        conn.execute("UPDATE analysis_runs SET status = 'failed', error_message = ?", (message,))
+
+    result, report = generate(database, tmp_path, evidence_id)
+
+    errors = [run["error"] for run in report["content"]["evidence"][0]["analyses"]]
+    assert all("a.pcap" in e and "is damaged" in e for e in errors)
+    everything = canonical(report["content"]) + (result.directory / "report.html").read_text(
+        "utf-8"
+    )
+    assert tmp_path.name not in everything and Path.home().name not in everything
