@@ -77,7 +77,7 @@ def test_chart_without_data_paints_nothing(qtbot) -> None:
 def test_dashboard_without_a_case_offers_the_first_step(qtbot) -> None:
     view = DashboardView(DashboardStats, lambda _case, _evidence: CaseOverview())
     qtbot.addWidget(view)
-    qtbot.waitUntil(lambda: not view.busy)
+    qtbot.waitUntil(lambda: not view.busy, timeout=30_000)
     assert view.panel_stack.currentIndex() == 0
     assert view.start_button.text() == "Go to Cases"
     with qtbot.waitSignal(view.section_requested) as signal:

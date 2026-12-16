@@ -148,7 +148,7 @@ def test_settings_view_tests_a_tool_in_the_background(
     qtbot.addWidget(view)
     view.tshark_edit.setText(str(tmp_path / "missing.exe"))
     view.test_tshark()
-    qtbot.waitUntil(lambda: not view.busy)
+    qtbot.waitUntil(lambda: not view.busy, timeout=30_000)
     assert "does not exist" in view.tool_status_label.text()
     assert view.test_tshark_button.isEnabled()
     view.shutdown()

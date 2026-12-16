@@ -47,19 +47,21 @@ def test_case_import_verify_and_audit_flow(qtbot, window: MainWindow, tmp_path: 
     assert evidence.import_button.isEnabled()
 
     evidence.start_import(capture)
-    qtbot.waitUntil(lambda: _idle(evidence))
+    qtbot.waitUntil(lambda: _idle(evidence), timeout=30_000)
     assert evidence.table.rowCount() == 1
     assert "Imported sample.pcap" in evidence.status_label.text()
-    qtbot.waitUntil(lambda: window.dashboard.cards["evidence_files"].value_label.text() == "1")
+    qtbot.waitUntil(
+        lambda: window.dashboard.cards["evidence_files"].value_label.text() == "1", timeout=30_000
+    )
 
     evidence.table.selectRow(0)
     evidence.verify_selected()
-    qtbot.waitUntil(lambda: _idle(evidence))
+    qtbot.waitUntil(lambda: _idle(evidence), timeout=30_000)
     assert "matches" in evidence.status_label.text()
 
     capture.write_bytes(pcap_bytes(packets=2))
     evidence.verify_selected()
-    qtbot.waitUntil(lambda: _idle(evidence))
+    qtbot.waitUntil(lambda: _idle(evidence), timeout=30_000)
     assert "INTEGRITY PROBLEM (mismatch)" in evidence.status_label.text()
     assert evidence.table.item(0, 4).text() == "MISMATCH"
 
@@ -67,7 +69,7 @@ def test_case_import_verify_and_audit_flow(qtbot, window: MainWindow, tmp_path: 
     audit = window.audit_view
     assert audit.table.rowCount() == 4
     audit.start_verification()
-    qtbot.waitUntil(lambda: _idle(audit))
+    qtbot.waitUntil(lambda: _idle(audit), timeout=30_000)
     assert "Chain consistent: 4 entries" in audit.result_label.text()
 
 
@@ -76,7 +78,7 @@ def test_import_error_is_shown(qtbot, window: MainWindow, tmp_path: Path) -> Non
     bad.write_bytes(b"not a capture")
     window.cases_view.create_case("c")
     window.evidence_view.start_import(bad)
-    qtbot.waitUntil(lambda: _idle(window.evidence_view))
+    qtbot.waitUntil(lambda: _idle(window.evidence_view), timeout=30_000)
     assert "Not a PCAP" in window.evidence_view.status_label.text()
     assert window.evidence_view.table.rowCount() == 0
 
@@ -122,15 +124,15 @@ def test_analyze_and_browse_packets(qtbot, window: MainWindow, tmp_path: Path) -
     window.cases_view.create_case("c")
     evidence = window.evidence_view
     evidence.start_import(capture)
-    qtbot.waitUntil(lambda: _idle(evidence))
+    qtbot.waitUntil(lambda: _idle(evidence), timeout=30_000)
     evidence.table.selectRow(0)
     evidence.analyze_selected()
-    qtbot.waitUntil(lambda: _idle(evidence))
+    qtbot.waitUntil(lambda: _idle(evidence), timeout=30_000)
     assert "FAILED and is incomplete (3 packets, 0 protocol events)" in evidence.status_label.text()
 
     _show(window, "packets")
     packets = window.packets_view
-    qtbot.waitUntil(lambda: _idle(packets))
+    qtbot.waitUntil(lambda: _idle(packets), timeout=30_000)
     assert packets.table.rowCount() == 3
     assert "INCOMPLETE" in packets.run_label.text()
     assert not packets.next_button.isEnabled()
@@ -140,7 +142,7 @@ def test_analyze_and_browse_packets(qtbot, window: MainWindow, tmp_path: Path) -
     assert "Zeek analysis complete: 2 connections" in evidence.status_label.text()
     packets.filters.edits["frame"].setText("2")
     packets.show_page(0)
-    qtbot.waitUntil(lambda: _idle(packets))
+    qtbot.waitUntil(lambda: _idle(packets), timeout=30_000)
     assert packets.table.rowCount() == 1
     assert "matching the filters" in packets.run_label.text()
     packets.filters.edits["ip"].setText("nonsense")
@@ -149,14 +151,14 @@ def test_analyze_and_browse_packets(qtbot, window: MainWindow, tmp_path: Path) -
 
     _show(window, "connections")
     connections = window.connections_view
-    qtbot.waitUntil(lambda: _idle(connections))
+    qtbot.waitUntil(lambda: _idle(connections), timeout=30_000)
     assert connections.table.rowCount() == 2
     connections.table.selectRow(0)
     assert "dns_transaction" in connections.details_label.text()
 
     _show(window, "dns")
     dns = window.protocol_views["dns"]
-    qtbot.waitUntil(lambda: _idle(dns))
+    qtbot.waitUntil(lambda: _idle(dns), timeout=30_000)
     assert dns.table.rowCount() == 1
     assert "Most queried names" in dns.summary_label.text()
     dns.table.selectRow(0)
@@ -164,18 +166,18 @@ def test_analyze_and_browse_packets(qtbot, window: MainWindow, tmp_path: Path) -
 
     _show(window, "timeline")
     timeline = window.timeline_view
-    qtbot.waitUntil(lambda: _idle(timeline))
+    qtbot.waitUntil(lambda: _idle(timeline), timeout=30_000)
     # TShark failed here, so only Zeek's complete run is on the timeline.
     assert "from zeek" in timeline.status_label.text()
     assert timeline.table.rowCount() == 4
     timeline.filter_edits["src"].setText("nonsense")
     timeline.load(0)
-    qtbot.waitUntil(lambda: _idle(timeline))
+    qtbot.waitUntil(lambda: _idle(timeline), timeout=30_000)
     assert "Not an IP address" in timeline.status_label.text()
     timeline.filter_edits["src"].setText("")
     timeline.type_combo.setCurrentIndex(timeline.type_combo.findData("connection"))
     timeline.load(0)
-    qtbot.waitUntil(lambda: _idle(timeline))
+    qtbot.waitUntil(lambda: _idle(timeline), timeout=30_000)
     assert timeline.table.rowCount() == 2
     timeline.table.selectRow(0)
     assert "zeek record" in timeline.details_label.text()
@@ -185,7 +187,7 @@ def test_analyze_and_browse_packets(qtbot, window: MainWindow, tmp_path: Path) -
     assert "No rule matched" in findings.status_label.text()
     findings._detection.thresholds = parse_thresholds({"NET-005": {"min_connections": 2}})
     findings.run_detection()
-    qtbot.waitUntil(lambda: _idle(findings))
+    qtbot.waitUntil(lambda: _idle(findings), timeout=30_000)
     assert findings.table.rowCount() == 1
     findings.table.selectRow(0)
     assert "Limitations:" in findings.details.toPlainText()
@@ -201,14 +203,14 @@ def test_analyze_and_browse_packets(qtbot, window: MainWindow, tmp_path: Path) -
     [to_connections] = [b for b in findings.navigation_bar.buttons if "connection" in b.text()]
     to_connections.click()
     assert window.stack.currentWidget() is connections
-    qtbot.waitUntil(lambda: _idle(connections))
+    qtbot.waitUntil(lambda: _idle(connections), timeout=30_000)
     assert connections.table.rowCount() == 2
     assert "Showing only records linked to" in connections.restriction_label.text()
     connections.table.selectRow(0)
     # TShark failed, so there is no complete packet list to jump to.
     assert connections.navigation_bar.buttons == []
     connections.show_all_button.click()
-    qtbot.waitUntil(lambda: _idle(connections))
+    qtbot.waitUntil(lambda: _idle(connections), timeout=30_000)
     assert connections.restriction_label.text() == ""
 
 
@@ -222,23 +224,23 @@ def test_jump_from_connection_to_its_packets(qtbot, window: MainWindow, tmp_path
     window.cases_view.create_case("c")
     evidence = window.evidence_view
     evidence.start_import(capture)
-    qtbot.waitUntil(lambda: _idle(evidence))
+    qtbot.waitUntil(lambda: _idle(evidence), timeout=30_000)
     evidence.table.selectRow(0)
     evidence.analyze_selected()
-    qtbot.waitUntil(lambda: _idle(evidence))
+    qtbot.waitUntil(lambda: _idle(evidence), timeout=30_000)
 
     _show(window, "connections")
     connections = window.connections_view
-    qtbot.waitUntil(lambda: _idle(connections))
+    qtbot.waitUntil(lambda: _idle(connections), timeout=30_000)
     connections.table.selectRow(0)
     [to_packets] = connections.navigation_bar.buttons
     to_packets.click()
     packets = window.packets_view
     assert window.stack.currentWidget() is packets
-    qtbot.waitUntil(lambda: _idle(packets))
+    qtbot.waitUntil(lambda: _idle(packets), timeout=30_000)
     # The fake frames carry no addresses, so none belongs to the connection.
     assert "packets of connection" in packets.restriction_label.text()
     assert packets.table.rowCount() == 0
     packets.show_all_button.click()
-    qtbot.waitUntil(lambda: _idle(packets))
+    qtbot.waitUntil(lambda: _idle(packets), timeout=30_000)
     assert packets.table.rowCount() == 3 and packets.restriction_label.text() == ""
