@@ -7,10 +7,10 @@ control characters are made visible and URL secrets are masked.
 from __future__ import annotations
 
 import json
-import re
 from typing import Any
 
 from netforensics.core.engines.redaction import redact_info, redact_url
+from netforensics.core.engines.values import clean_text, epoch_to_ns
 from netforensics.core.errors import ToolError
 from netforensics.core.models import Event, Packet
 
@@ -47,20 +47,11 @@ FIELDS: tuple[str, ...] = (
     "icmpv6.code",
 )
 
-_MAX_TEXT = 2000
-_CONTROL = re.compile(r"[\x00-\x1f\x7f-\x9f\ud800-\udfff]")
-_EPOCH = re.compile(r"(\d{1,10})(?:\.(\d{1,9}))?")
 _DNS_TYPES = {"1": "A", "2": "NS", "5": "CNAME", "6": "SOA", "12": "PTR", "15": "MX",
               "16": "TXT", "28": "AAAA", "33": "SRV", "65": "HTTPS", "255": "ANY"}  # fmt: skip
 _TLS_HELLOS = {"1": "tls_client_hello", "2": "tls_server_hello"}
 
 Layers = dict[str, list[str]]
-
-
-def _clean(text: str) -> str:
-    if len(text) > _MAX_TEXT:
-        text = text[:_MAX_TEXT] + "…[truncated]"
-    return _CONTROL.sub(lambda match: f"\\x{ord(match[0]):02x}", text)
 
 
 def _at(layers: Layers, name: str, index: int = 0) -> str | None:
@@ -72,14 +63,6 @@ def _at(layers: Layers, name: str, index: int = 0) -> str | None:
 
 def _integer(text: str | None) -> int | None:
     return int(text) if text is not None and text.isascii() and text.isdigit() else None
-
-
-def _timestamp_ns(text: str) -> int:
-    match = _EPOCH.fullmatch(text)
-    if not match:
-        raise ToolError(f"Unexpected TShark timestamp: {_clean(text)!r}")
-    seconds, fraction = match[1], (match[2] or "").ljust(9, "0")
-    return int(seconds) * 1_000_000_000 + int(fraction)
 
 
 def _endpoints(layers: Layers) -> tuple[str | None, str | None, int | None, int | None]:
@@ -128,10 +111,10 @@ def parse_line(line: str) -> tuple[Packet, list[Event]] | None:
     original = _at(layers, "frame_time_epoch")
     if not number or original is None:
         raise ToolError("TShark output lacks a frame number or timestamp.")
-    ts_ns = _timestamp_ns(original)
+    ts_ns = epoch_to_ns(original)
 
     src, dst, sport, dport = _endpoints(layers)
-    protocol = _clean(_at(layers, "_ws_col_protocol") or "")
+    protocol = clean_text(_at(layers, "_ws_col_protocol") or "")
     is_http = bool(layers.get("http_request_method") or layers.get("http_response_code"))
     info = _at(layers, "_ws_col_info")
     packet = Packet(
@@ -145,7 +128,7 @@ def parse_line(line: str) -> tuple[Packet, list[Event]] | None:
         protocol=protocol or None,
         frame_length=_integer(_at(layers, "frame_len")),
         tcp_flags=_at(layers, "tcp_flags", -1),
-        info=None if info is None else _clean(redact_info(info, protocol, is_http)),
+        info=None if info is None else clean_text(redact_info(info, protocol, is_http)),
     )
     return packet, _events(packet, layers)
 
@@ -167,7 +150,7 @@ def _events(packet: Packet, layers: Layers) -> list[Event]:
                 src_port=packet.src_port,
                 dst_port=packet.dst_port,
                 protocol=protocol,
-                description=_clean(description),
+                description=clean_text(description),
                 details_json=json.dumps(
                     {k: v for k, v in details.items() if v is not None}, ensure_ascii=True
                 ),
@@ -199,7 +182,7 @@ def _dns_events(layers: Layers, add: Any) -> None:
     names = layers.get("dns_qry_name") or []
     for i, raw in enumerate(names):
         response = _at(layers, "dns_flags_response", i) in ("True", "1", "true")
-        name = _clean(str(raw))
+        name = clean_text(str(raw))
         type_number = _at(layers, "dns_qry_type", i)
         qtype = _DNS_TYPES.get(type_number or "", type_number)
         # With several messages in a frame an rcode cannot be attributed reliably.
@@ -218,13 +201,13 @@ def _http_events(layers: Layers, add: Any) -> None:
     for i, method in enumerate(layers.get("http_request_method") or []):
         host = _at(layers, "http_host", i)
         uri = _at(layers, "http_request_uri", i)
-        host = None if host is None else _clean(redact_url(host))
-        uri = None if uri is None else _clean(redact_url(uri))
+        host = None if host is None else clean_text(redact_url(host))
+        uri = None if uri is None else clean_text(redact_url(uri))
         add(
             "http_request",
             "HTTP",
             f"HTTP {method} {host or ''} {uri or ''}",
-            method=_clean(str(method)),
+            method=clean_text(str(method)),
             host=host,
             uri=uri,
         )
@@ -240,7 +223,7 @@ def _tls_events(layers: Layers, add: Any) -> None:
         if event_type is None:
             continue
         sni = _at(layers, "tls_handshake_extensions_server_name")
-        sni = _clean(sni) if sni is not None and event_type == "tls_client_hello" else None
+        sni = clean_text(sni) if sni is not None and event_type == "tls_client_hello" else None
         version = _at(layers, "tls_handshake_version", i)
         label = "ClientHello" if event_type == "tls_client_hello" else "ServerHello"
         add(

@@ -1,6 +1,6 @@
 # Architecture
 
-Status: describes what exists after **Phase 3**. Planned parts are marked as such.
+Status: describes what exists after **Phase 4**. Planned parts are marked as such.
 
 ## Layers
 
@@ -10,7 +10,7 @@ app/      (entry, bootstrap)    -> composition root, builds AppContext
 config/   (settings)            -> no Qt, no DB
 storage/  (SQLite, migrations,  -> no Qt
            repositories)
-core/     (forensic engine)     -> cases, evidence, audit, engines (TShark),
+core/     (forensic engine)     -> cases, evidence, audit, engines (TShark, Zeek),
                                     analysis; no Qt
                                     PLANNED: normalization, correlation,
                                     timeline, detection
@@ -48,6 +48,8 @@ Startup errors are shown in a dialog and the app exits with code 2.
 | `data_dir` | `NETFORENSICS_DATA_DIR` | `%LOCALAPPDATA%\NetForensics` (Windows), `~/.local/share/netforensics` (Linux) |
 | `log_level` | `NETFORENSICS_LOG_LEVEL` | `INFO` |
 | `tshark_path` | `NETFORENSICS_TSHARK_PATH` | searched on PATH, then Program Files |
+| `zeek_path` | `NETFORENSICS_ZEEK_PATH` | `/opt/zeek/bin/zeek` (Linux path) |
+| `zeek_distro` | `NETFORENSICS_ZEEK_DISTRO` | the default WSL distribution |
 | settings file location | `NETFORENSICS_CONFIG_DIR` | `%APPDATA%\NetForensics\settings.json` |
 
 ## Database
@@ -61,7 +63,7 @@ SQLite, one file: `<data_dir>/netforensics.db`.
   transaction together with `PRAGMA user_version`. A database newer than the
   application is refused.
 
-### Schema v1 (tables)
+### Schema (tables from migration 0001; 0002 adds indexes only)
 
 | Table | Purpose |
 |---|---|
@@ -145,9 +147,27 @@ than 4.0 is refused).
 - Progress during extraction is an estimate from frame lengths.
 - Retransmitted TCP segments are normally not dissected again by TShark, so
   they produce packets but no protocol events.
-- Dashboard counts use only the latest completed run of each evidence item.
+- Dashboard counts use only the latest completed run of each engine for each
+  evidence item. Packets and DNS queries come from TShark, connections from Zeek.
 
-## Planned: Zeek
+## Zeek analysis
 
-An external process under the same rules. On Windows it runs inside WSL2
-because native Windows support is experimental.
+One button runs TShark and then Zeek as **separate runs**, so a failure of one
+does not invalidate the other; a missing engine is reported and skipped. Zeek
+runs as `zeek -C -D -r <capture> LogAscii::use_json=T` (through
+`wsl.exe --exec` on Windows; no shell), with the capture path translated by
+`wslpath`. `-C` ignores checksums, so packets that really are corrupt are
+processed too. `-D` keeps connection IDs the same across runs. Stopping
+`wsl.exe` stops Zeek. The time limit is 600 s plus 2 s per MB.
+
+- `conn.log` becomes `connections`; `dns`, `http`, `ssl`, `x509`, `files` and
+  `notice` logs become events `dns_transaction`, `http_transaction`,
+  `tls_session`, `certificate`, `file_transfer`, `zeek_notice`, linked to their
+  connection through Zeek's UID.
+- Zeek records have no frame number. `correlation_method` stays `none`: it
+  describes matching across sources, which arrives in Phase 5.
+- Only listed fields are imported; user names, passwords, authorization data
+  and cookies are never read. ICMP type/code are not stored as ports.
+- Default Zeek scripts only: no site policy, so `notice` and `x509` records
+  appear only when those scripts produce them.
+- Zeek reports no progress; the progress bar moves in steps.

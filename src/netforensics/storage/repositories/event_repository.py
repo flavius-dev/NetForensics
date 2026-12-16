@@ -22,16 +22,29 @@ class EventRepository:
     def __init__(self, conn: sqlite3.Connection) -> None:
         self._conn = conn
 
-    def insert_many(self, run_id: str, evidence_id: str, events: Sequence[Event]) -> None:
-        """``events`` of one frame must be in the same call."""
+    def insert_many(
+        self,
+        run_id: str,
+        evidence_id: str,
+        events: Sequence[Event],
+        source_engine: str = "tshark",
+        first_index: int = 0,
+    ) -> None:
+        """``events`` of one frame must be in the same call.
+
+        Events without a frame are numbered from ``first_index`` within the run.
+        """
         marks = ", ".join("?" * (len(_NAMES) + 5))
         per_frame: dict[int, int] = {}
         rows = []
-        for event in events:
-            index = per_frame.get(event.frame_number, 0)
-            per_frame[event.frame_number] = index + 1
-            event_id = f"{run_id}:{event.frame_number}:{index}"
-            rows.append((event_id, run_id, evidence_id, "tshark", "none", *_VALUES(event)))
+        for position, event in enumerate(events, start=first_index):
+            if event.frame_number is None:
+                event_id = f"{run_id}:-:{position}"
+            else:
+                index = per_frame.get(event.frame_number, 0)
+                per_frame[event.frame_number] = index + 1
+                event_id = f"{run_id}:{event.frame_number}:{index}"
+            rows.append((event_id, run_id, evidence_id, source_engine, "none", *_VALUES(event)))
         self._conn.executemany(
             "INSERT INTO events (event_id, run_id, evidence_id, source_engine, "  # noqa: S608
             f"correlation_method, {_COLUMNS}) VALUES ({marks})",
@@ -45,6 +58,14 @@ class EventRepository:
             "ORDER BY rowid"
         )
         rows = self._conn.execute(sql, (prefix + ":", prefix + ";"))
+        return [Event(**dict(row)) for row in rows]
+
+    def for_connection(self, connection_id: int, limit: int = 50) -> list[Event]:
+        sql = (
+            f"SELECT {_COLUMNS} FROM events WHERE connection_id = ? "  # noqa: S608
+            "ORDER BY ts_ns, rowid LIMIT ?"
+        )
+        rows = self._conn.execute(sql, (connection_id, limit))
         return [Event(**dict(row)) for row in rows]
 
     def delete_run(self, run_id: str, evidence_id: str) -> None:

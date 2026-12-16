@@ -125,3 +125,48 @@ def tls_client_hello(server_name: bytes = b"secure.example.test") -> bytes:
     handshake = b"\x01" + len(body).to_bytes(3, "big") + body
     record = struct.pack("!BHH", 22, 0x0301, len(handshake)) + handshake
     return tcp(50002, 443, PSH_ACK, record)
+
+
+def tcp_exchange(sport: int, dport: int, request: bytes, response: bytes) -> list[bytes]:
+    """A complete connection: handshake, one request, one response, both FINs."""
+
+    def segment(from_client: bool, flags: int, payload: bytes, seq: int, ack: int) -> bytes:
+        if from_client:
+            frame = tcp(sport, dport, flags, payload, seq=seq)
+        else:
+            frame = tcp(dport, sport, flags, payload, src=SERVER, dst=CLIENT, seq=seq)
+        # Acknowledgement number: Ethernet 14 + IPv4 20 + offset 8.
+        return frame[:42] + struct.pack("!I", ack) + frame[46:]
+
+    after_request, after_response = 101 + len(request), 501 + len(response)
+    return [
+        segment(True, SYN, b"", 100, 0),
+        segment(False, SYN_ACK, b"", 500, 101),
+        segment(True, ACK, b"", 101, 501),
+        segment(True, PSH_ACK, request, 101, 501),
+        segment(False, PSH_ACK, response, 501, after_request),
+        segment(True, FIN_ACK, b"", after_request, after_response),
+        segment(False, FIN_ACK, b"", after_response, after_request + 1),
+        segment(True, ACK, b"", after_request + 1, after_response + 1),
+    ]
+
+
+def pcapng_of(pcap: bytes) -> bytes:
+    """Rewrite a little-endian nanosecond pcap from ``capture_of`` as pcapng."""
+    section = struct.pack("<IIIHHqI", 0x0A0D0D0A, 28, 0x1A2B3C4D, 1, 0, -1, 28)
+    # One Ethernet interface with nanosecond resolution (if_tsresol = 9).
+    options = struct.pack("<HHB3xHH", 9, 1, 9, 0, 0)
+    interface = struct.pack("<IIHHI", 1, 32, 1, 0, 65535) + options + struct.pack("<I", 32)
+    blocks, offset = [section, interface], 24
+    while offset < len(pcap):
+        seconds, nanos, length, _ = struct.unpack_from("<IIII", pcap, offset)
+        frame = pcap[offset + 16 : offset + 16 + length]
+        offset += 16 + length
+        padded = frame + bytes(-length % 4)
+        total = 32 + len(padded)
+        stamp = seconds * 1_000_000_000 + nanos
+        header = struct.pack(
+            "<IIIIIII", 6, total, 0, stamp >> 32, stamp & 0xFFFFFFFF, length, length
+        )
+        blocks.append(header + padded + struct.pack("<I", total))
+    return b"".join(blocks)

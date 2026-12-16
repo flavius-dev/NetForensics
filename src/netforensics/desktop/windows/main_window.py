@@ -20,10 +20,12 @@ from netforensics.app.bootstrap import AppContext
 from netforensics.core.analysis import AnalysisService
 from netforensics.core.audit import AuditService
 from netforensics.core.cases import CaseService
+from netforensics.core.engines.zeek import locate_zeek
 from netforensics.core.evidence.service import EvidenceService
 from netforensics.core.models import Case
 from netforensics.desktop.views.audit_view import AuditView
 from netforensics.desktop.views.cases_view import CasesView
+from netforensics.desktop.views.connections_view import ConnectionsView
 from netforensics.desktop.views.dashboard_view import DashboardView
 from netforensics.desktop.views.evidence_view import EvidenceView
 from netforensics.desktop.views.packets_view import PacketsView
@@ -56,7 +58,7 @@ SECTIONS: tuple[Section, ...] = (
         "Browse TShark-extracted packet metadata with frame references.",
     ),
     Section(
-        "connections", "Network Connections", 7, "Connections from Zeek conn.log and derived flows."
+        "connections", "Network Connections", 4, "Connections from Zeek conn.log and derived flows."
     ),
     Section("dns", "DNS Analysis", 7, "DNS queries and responses."),
     Section("http", "HTTP Analysis", 7, "HTTP request and response metadata."),
@@ -104,17 +106,23 @@ class MainWindow(QMainWindow):
         self.dashboard = DashboardView(self._load_dashboard_stats)
         self.cases_view = CasesView(CaseService(context.database))
         evidence = EvidenceService(context.database)
+        settings = context.settings
         analysis = AnalysisService(
-            context.database, context.settings.temp_dir, context.settings.tshark_path
+            context.database,
+            settings.temp_dir,
+            settings.tshark_path,
+            zeek_factory=lambda: locate_zeek(settings.zeek_path, settings.zeek_distro),
         )
         self.evidence_view = EvidenceView(evidence, analysis)
         self.packets_view = PacketsView(evidence, analysis)
+        self.connections_view = ConnectionsView(evidence, analysis)
         self.audit_view = AuditView(AuditService(context.database))
         views: dict[str, QWidget] = {
             "dashboard": self.dashboard,
             "cases": self.cases_view,
             "evidence": self.evidence_view,
             "packets": self.packets_view,
+            "connections": self.connections_view,
             "audit": self.audit_view,
         }
         for section in SECTIONS:
@@ -150,6 +158,7 @@ class MainWindow(QMainWindow):
     def _set_active_case(self, case: Case | None) -> None:
         self.evidence_view.set_case(case)
         self.packets_view.set_case(case)
+        self.connections_view.set_case(case)
         self.dashboard.set_active_case(case.name if case else None)
 
     def closeEvent(self, event: QCloseEvent) -> None:

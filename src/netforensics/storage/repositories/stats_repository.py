@@ -9,10 +9,11 @@ SEVERITY_LEVELS: tuple[str, ...] = ("informational", "low", "medium", "high", "c
 
 
 # Re-analyzing evidence must not double the counts, and incomplete runs are not
-# counted: only the latest completed run of each evidence item contributes.
+# counted: only the latest completed run of each engine for each evidence item contributes.
 _LATEST_RUNS = (
     "SELECT run_id FROM (SELECT run_id, ROW_NUMBER() OVER ("
-    "PARTITION BY evidence_id ORDER BY finished_at_utc DESC, rowid DESC) AS age "
+    "PARTITION BY evidence_id, json_extract(config_json, '$.engine') "
+    "ORDER BY finished_at_utc DESC, rowid DESC) AS age "
     "FROM analysis_runs WHERE status = 'completed') WHERE age = 1"
 )
 

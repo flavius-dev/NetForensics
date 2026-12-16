@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from enum import StrEnum
@@ -80,6 +81,34 @@ class AnalysisRun:
     sha256_after: str | None = None
     error_message: str | None = None
 
+    @property
+    def engine(self) -> str:
+        try:
+            return str(json.loads(self.config_json)["engine"])
+        except (ValueError, KeyError, TypeError):
+            return "unknown"
+
+
+@dataclass(frozen=True, slots=True)
+class Connection:
+    """One connection as summarized by Zeek (a derived record, not a packet)."""
+
+    zeek_uid: str | None
+    ts_start_ns: int
+    duration_s: float | None = None
+    src_ip: str | None = None
+    src_port: int | None = None
+    dst_ip: str | None = None
+    dst_port: int | None = None
+    protocol: str | None = None
+    service: str | None = None
+    conn_state: str | None = None
+    orig_bytes: int | None = None
+    resp_bytes: int | None = None
+    orig_packets: int | None = None
+    resp_packets: int | None = None
+    connection_id: int | None = None
+
 
 @dataclass(frozen=True, slots=True)
 class Packet:
@@ -100,10 +129,10 @@ class Packet:
 
 @dataclass(frozen=True, slots=True)
 class Event:
-    """Protocol metadata found in one frame."""
+    """Protocol metadata. ``frame_number`` is None when no single frame applies."""
 
     event_type: str
-    frame_number: int
+    frame_number: int | None
     ts_ns: int
     ts_original: str
     src_ip: str | None
@@ -113,6 +142,7 @@ class Event:
     protocol: str | None
     description: str
     details_json: str = "{}"
+    connection_id: int | None = None
 
 
 @dataclass(frozen=True, slots=True)

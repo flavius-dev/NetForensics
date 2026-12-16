@@ -8,6 +8,7 @@ import pytest
 from capture_factory import pcap_bytes
 from netforensics.app.bootstrap import bootstrap
 from netforensics.core.engines.tshark import TShark
+from netforensics.core.engines.zeek import Zeek
 from netforensics.core.errors import OperationCancelled
 from netforensics.core.models import CaseStatus
 from netforensics.desktop.dialogs.case_dialog import CaseDialog
@@ -112,6 +113,8 @@ def test_analyze_and_browse_packets(qtbot, window: MainWindow, tmp_path: Path) -
     window.evidence_view._analysis._tool_factory = lambda: TShark(
         [sys.executable, str(fake), "crash"]
     )
+    zeek = Path(__file__).with_name("fake_zeek.py")
+    window.evidence_view._analysis._zeek_factory = lambda: Zeek([sys.executable, str(zeek), "ok"])
     capture = tmp_path / "sample.pcap"
     capture.write_bytes(pcap_bytes(packets=3))
     window.cases_view.create_case("c")
@@ -121,7 +124,7 @@ def test_analyze_and_browse_packets(qtbot, window: MainWindow, tmp_path: Path) -
     evidence.table.selectRow(0)
     evidence.analyze_selected()
     qtbot.waitUntil(lambda: _idle(evidence))
-    assert "FAILED and is incomplete (3 packets)" in evidence.status_label.text()
+    assert "FAILED and is incomplete (3 packets, 0 protocol events)" in evidence.status_label.text()
 
     _show(window, "packets")
     packets = window.packets_view
@@ -130,3 +133,10 @@ def test_analyze_and_browse_packets(qtbot, window: MainWindow, tmp_path: Path) -
     assert not packets.next_button.isEnabled()
     packets.table.selectRow(1)
     assert "Frame 2" in packets.details_label.text()
+
+    assert "Zeek analysis complete: 2 connections" in evidence.status_label.text()
+    _show(window, "connections")
+    connections = window.connections_view
+    assert connections.table.rowCount() == 2
+    connections.table.selectRow(0)
+    assert "dns_transaction" in connections.details_label.text()

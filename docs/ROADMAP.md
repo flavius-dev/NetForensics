@@ -8,8 +8,8 @@ Last updated: 2026-12-16
 | 1 | Project foundation: structure, settings, logging, SQLite schema, main window, dashboard | **Done** (verified on Windows 11: 36/36 tests, app starts) |
 | 2 | Cases, evidence import, SHA-256, integrity verification, audit log | **Done** (awaiting owner review) |
 | 3 | TShark integration, background processing, packet references | **Done** (awaiting owner review) |
-| 4 | Zeek integration (WSL2 on Windows), log parsing, normalization | Next |
-| 5 | Unified events, correlation, timeline, provenance | Planned |
+| 4 | Zeek integration (WSL2 on Windows), log parsing, normalization | **Done** (awaiting owner review) |
+| 5 | Unified events, correlation, timeline, provenance | Next |
 | 6 | Detection engine, NET-001 … NET-005 with positive/negative tests | Planned |
 | 7 | Analysis UI: packets, connections, DNS, HTTP, TLS, timeline, findings | Planned |
 | 8 | Reports: HTML, JSON, PDF, evidence manifest | Planned |
@@ -45,6 +45,15 @@ Measured on the development machine with 500,000 synthetic packets (52 MB):
 147 s, database 275 MB, TShark peak memory 690 MB, application 97 MB. TShark
 alone needed 13.7 s per 100,000 packets, parsing 3.4 s.
 
+## Phase 4 — delivered
+
+- Zeek through WSL2 (or natively on Linux), cancellable, as its own run.
+- Connections and DNS/HTTP/TLS/certificate/file/notice records, field allowlist.
+- Network Connections view; migration 0002 (indexes).
+
+Measured with 200,000 synthetic packets (20,001 connections): TShark about
+53 s, Zeek about 19 s, longest GUI stall 81 ms, cancellation 1.4 s.
+
 ## Fixed after Phase 1
 
 - Windows dark mode no longer leaks into Fusion widgets (explicit light `QPalette`).
@@ -61,4 +70,5 @@ alone needed 13.7 s per 100,000 packets, parsing 3.4 s.
 - Moved or renamed originals cannot be relinked.
 - The active case is not remembered between application starts.
 - Case operations and list refreshes run on the GUI thread (small queries).
-- Environment for Phase 4: a WSL2 distribution with Zeek is not installed yet.
+- Zeek connections are loaded with an in-memory UID map; memory grows with the
+  number of connections.

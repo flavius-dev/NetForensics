@@ -21,6 +21,8 @@ versions follow Semantic Versioning.
 - Cases, Evidence Manager and Audit Log views; cancellable background tasks.
 - TShark analysis: packet and protocol metadata, run history, secret masking,
   basic Packet Explorer; dashboard counts moved off the GUI thread.
+- Zeek analysis through WSL2: connections and protocol records, separate run
+  history, Network Connections view.
 
 ### Fixed
 - Windows dark mode no longer affects widget colors (explicit light palette).

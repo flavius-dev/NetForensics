@@ -11,7 +11,10 @@ credential extraction or any offensive activity, and such features will not be a
 - Capture files are treated as untrusted input.
 - External tools are run with argument lists (never `shell=True`), timeouts and
   isolated temporary directories. TShark runs without name resolution and with a
-  throwaway profile.
+  throwaway profile. Zeek runs inside WSL2 and writes into a temporary
+  directory that is removed afterwards; its raw logs can contain credentials,
+  so only an explicit list of fields is imported. A crash can leave that
+  directory under `<data_dir>/temp`.
 - Before storage, URL query values, fragments and user information are masked,
   and summaries of FTP, POP, IMAP, SMTP, Telnet and IRC are omitted. This is
   not complete secret removal: URL paths, host and DNS names are stored as is.

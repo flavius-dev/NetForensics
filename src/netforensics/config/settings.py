@@ -3,7 +3,8 @@
 Resolution order for every setting (first match wins):
 
 1. Environment variable (``NETFORENSICS_DATA_DIR``, ``NETFORENSICS_LOG_LEVEL``,
-   ``NETFORENSICS_TSHARK_PATH``).
+   ``NETFORENSICS_TSHARK_PATH``, ``NETFORENSICS_ZEEK_PATH``,
+   ``NETFORENSICS_ZEEK_DISTRO``).
 2. The user settings file (``settings.json`` in the platform config directory).
 3. Built-in defaults.
 
@@ -20,6 +21,7 @@ from __future__ import annotations
 import json
 import logging
 import os
+import re
 import sys
 from collections.abc import Mapping
 from dataclasses import dataclass
@@ -34,9 +36,13 @@ ENV_DATA_DIR = "NETFORENSICS_DATA_DIR"
 ENV_LOG_LEVEL = "NETFORENSICS_LOG_LEVEL"
 ENV_CONFIG_DIR = "NETFORENSICS_CONFIG_DIR"
 ENV_TSHARK_PATH = "NETFORENSICS_TSHARK_PATH"
+ENV_ZEEK_PATH = "NETFORENSICS_ZEEK_PATH"
+ENV_ZEEK_DISTRO = "NETFORENSICS_ZEEK_DISTRO"
+DEFAULT_ZEEK_PATH = "/opt/zeek/bin/zeek"
 
 VALID_LOG_LEVELS = ("DEBUG", "INFO", "WARNING", "ERROR")
-_KNOWN_KEYS = {"data_dir", "log_level", "tshark_path"}
+_KNOWN_KEYS = {"data_dir", "log_level", "tshark_path", "zeek_path", "zeek_distro"}
+_DISTRO_NAME = re.compile(r"[A-Za-z0-9_][A-Za-z0-9_.-]*")
 
 
 class ConfigError(Exception):
@@ -52,6 +58,10 @@ class AppSettings:
     settings_file: Path | None = None
     tshark_path: Path | None = None
     """Explicit TShark executable; ``None`` means search for it."""
+    zeek_path: str = DEFAULT_ZEEK_PATH
+    """Zeek executable as a Linux path (inside WSL on Windows)."""
+    zeek_distro: str | None = None
+    """WSL distribution that has Zeek; ``None`` means the default one."""
 
     @property
     def database_path(self) -> Path:
@@ -149,6 +159,18 @@ def _validate_tool_path(value: Any, source: str) -> Path:
     return path
 
 
+def _validate_zeek_path(value: Any, source: str) -> str:
+    if not isinstance(value, str) or not value.startswith("/"):
+        raise ConfigError(f"zeek_path from {source} must be an absolute Linux path, got: {value!r}")
+    return value
+
+
+def _validate_distro(value: Any, source: str) -> str:
+    if not isinstance(value, str) or not _DISTRO_NAME.fullmatch(value):
+        raise ConfigError(f"zeek_distro from {source} is not a valid distribution name: {value!r}")
+    return value
+
+
 def load_settings(
     settings_file: Path | None = None,
     env: Mapping[str, str] | None = None,
@@ -178,7 +200,21 @@ def load_settings(
     elif "tshark_path" in file_values:
         tshark_path = _validate_tool_path(file_values["tshark_path"], str(settings_file))
 
+    zeek_path = DEFAULT_ZEEK_PATH
+    if env.get(ENV_ZEEK_PATH):
+        zeek_path = _validate_zeek_path(env[ENV_ZEEK_PATH], f"${ENV_ZEEK_PATH}")
+    elif "zeek_path" in file_values:
+        zeek_path = _validate_zeek_path(file_values["zeek_path"], str(settings_file))
+
+    zeek_distro = None
+    if env.get(ENV_ZEEK_DISTRO):
+        zeek_distro = _validate_distro(env[ENV_ZEEK_DISTRO], f"${ENV_ZEEK_DISTRO}")
+    elif "zeek_distro" in file_values:
+        zeek_distro = _validate_distro(file_values["zeek_distro"], str(settings_file))
+
     return AppSettings(
+        zeek_path=zeek_path,
+        zeek_distro=zeek_distro,
         data_dir=data_dir,
         log_level=log_level,
         settings_file=settings_file,

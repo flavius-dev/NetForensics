@@ -10,7 +10,7 @@ NetForensics is pre-alpha. Only a development installation exists.
 | Python | 3.11+ (developed on 3.13) | Phase 1 |
 | PySide6-Essentials | 6.8+ (installed automatically) | Phase 1 |
 | Wireshark / TShark | 5.x tested; 4.x accepted but untested | Phase 3 |
-| WSL2 + Linux distribution + Zeek | to be pinned in Phase 4 | Phase 4 |
+| WSL2 + Linux distribution + Zeek | Zeek 9.x tested on Ubuntu 24.04; 6.0 or newer accepted | Phase 4 |
 
 TShark and Zeek are **external** dependencies and are not bundled.
 Npcap is **not** required: NetForensics analyzes files, it does not capture traffic.
@@ -47,3 +47,24 @@ Example `settings.json`:
 
 TShark is found on `PATH` or in `Program Files\Wireshark`. To use another copy,
 set `"tshark_path"` to the absolute path of the executable.
+
+## Zeek on Windows (WSL2)
+
+In PowerShell (add `--location` to choose the drive):
+
+```powershell
+wsl --install -d Ubuntu-24.04 --location D:\WSL\Ubuntu-24.04
+```
+
+Then, inside Ubuntu, following the
+[Zeek installation guide](https://docs.zeek.org/en/current/install.html):
+
+```bash
+echo 'deb http://download.opensuse.org/repositories/security:/zeek/xUbuntu_24.04/ /' | sudo tee /etc/apt/sources.list.d/security:zeek.list
+curl -fsSL https://download.opensuse.org/repositories/security:zeek/xUbuntu_24.04/Release.key | gpg --dearmor | sudo tee /etc/apt/trusted.gpg.d/security_zeek.gpg > /dev/null
+sudo apt update
+sudo apt install zeek-9.0
+```
+
+NetForensics uses the default WSL distribution and `/opt/zeek/bin/zeek`.
+Change them with `"zeek_distro"` and `"zeek_path"`.

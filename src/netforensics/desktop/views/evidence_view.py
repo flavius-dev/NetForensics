@@ -22,12 +22,20 @@ _STATUS_TEXT = {
 }
 
 
+_ENGINE_NAMES = {"tshark": "TShark", "zeek": "Zeek"}
+
+
 def _analysis_message(result: AnalysisResult) -> str:
+    name = _ENGINE_NAMES.get(result.engine, result.engine)
+    if result.engine == "zeek":
+        counts = f"{result.connections:,} connections, {result.events:,} records"
+    else:
+        counts = f"{result.packets:,} packets, {result.events:,} protocol events"
     if result.status is RunStatus.COMPLETED:
-        return f"Analysis complete: {result.packets:,} packets, {result.events:,} protocol events."
+        return f"{name} analysis complete: {counts}."
     if result.status is RunStatus.CANCELLED:
-        return "Analysis cancelled; partial results were removed."
-    return f"Analysis FAILED and is incomplete ({result.packets:,} packets): {result.message}"
+        return f"{name} analysis cancelled; its partial results were removed."
+    return f"{name} analysis FAILED and is incomplete ({counts}): {result.message}"
 
 
 class EvidenceView(QWidget):
@@ -182,8 +190,8 @@ class EvidenceView(QWidget):
         if item is None or self.busy:
             return
         self._start(
-            f"Analyzing {item.file_name} with TShark…",
-            lambda progress, cancelled: self._analysis.analyze(
+            f"Analyzing {item.file_name} with TShark, then Zeek…",
+            lambda progress, cancelled: self._analysis.analyze_all(
                 item.evidence_id, progress=progress, is_cancelled=cancelled
             ),
         )
@@ -212,8 +220,8 @@ class EvidenceView(QWidget):
                 self._finish("Integrity verified: SHA-256 matches the value at import.")
             else:
                 self._finish(f"INTEGRITY PROBLEM ({result.status}): {result.message}")
-        elif isinstance(result, AnalysisResult):
-            self._finish(_analysis_message(result))
+        elif isinstance(result, list):
+            self._finish("\n".join(_analysis_message(entry) for entry in result))
         else:
             assert isinstance(result, Evidence)
             self._finish(f"Imported {result.file_name}.")
