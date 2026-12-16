@@ -52,7 +52,7 @@ _THRESHOLD_LABELS = {
     "min_ports": "Ports on one host, at least",
     "min_hosts": "Hosts on one port, at least",
     "min_failed_ratio": "Share that failed (0 to 1)",
-    "min_queries": "Queries, at least",
+    "min_queries": "Lookups, at least",
     "min_subdomains": "Names under one domain, at least",
     "max_label_length": "Label longer than (characters)",
     "min_connections": "Connections, at least",

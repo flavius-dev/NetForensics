@@ -24,7 +24,7 @@ Default values are in brackets. All time windows slide.
 |---|---|---|---|
 | NET-001 Repeated failed connection attempts | `min_attempts` [10] failed TCP attempts from one source to the same address and port within `window_s` [60] | low | 0.6 |
 | NET-002 Port scan indicator | within `window_s` [60], failed attempts from one source cover `min_ports` [20] ports on a host, or `min_hosts` [20] hosts on a port, and those are at least `min_failed_ratio` [0.7] of the ports or hosts tried | medium | 0.6 |
-| NET-003 Unusual DNS query activity | `min_queries` [100] queries from one source within `window_s` [60]; or `min_subdomains` [30] different names under one domain within that window; or a label longer than `max_label_length` [50] | low | 0.4 |
+| NET-003 Unusual DNS query activity | `min_queries` [100] lookups from one source within `window_s` [60]; or `min_subdomains` [30] different names under one domain within that window; or a label longer than `max_label_length` [50] | low | 0.4 |
 | NET-004 Periodic connection pattern | at least `min_connections` [8] from one source to one service, median interval at least `min_interval_s` [5], and `min_regular_ratio` [0.8] of the intervals within `max_deviation` [0.1] of the median | low | 0.4 |
 | NET-005 Unusual connection volume | `min_connections` [500] from one source within `window_s` [60]; or `min_bytes` [100000000] payload bytes from one source to one destination over the whole capture | informational | 0.3 |
 
@@ -38,7 +38,7 @@ the rule is, not a computed probability.
 |---|---|---|
 | NET-001 | stopped service, firewall, retrying client | UDP |
 | NET-002 | monitoring, inventory, vulnerability management | UDP, scans slower than the window, horizontal scans hidden among many successful hosts on the same port |
-| NET-003 | CDNs, security products, resolvers | suffixes such as `co.uk` count as one domain; reverse lookups are ignored for names and labels |
+| NET-003 | CDNs, security products, resolvers | suffixes such as `co.uk` count as one domain; reverse lookups are ignored for names and labels. Version 2: for the rate, one name asked with different record types within a second is one lookup, and `.local` names are not counted |
 | NET-004 | update checks, NTP, monitoring, heartbeats | heavily randomized intervals; short UDP periods, which Zeek merges into one connection |
 | NET-005 | backup, upload, proxy, busy server | anything relative to a normal baseline; bytes are Zeek's estimate |
 

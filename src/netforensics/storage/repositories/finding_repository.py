@@ -87,7 +87,8 @@ class FindingRepository:
 
     def dns_queries(self, run_id: str, event_type: str) -> list[DnsQuery]:
         rows = self._conn.execute(
-            "SELECT event_id, ts_ns, src_ip, json_extract(details_json, '$.name') AS name "
+            "SELECT event_id, ts_ns, src_ip, json_extract(details_json, '$.name') AS name, "
+            "COALESCE(json_extract(details_json, '$.type'), '') AS qtype "
             "FROM events WHERE run_id = ? AND event_type = ? AND src_ip IS NOT NULL",
             (run_id, event_type),
         )

@@ -5,6 +5,14 @@ versions follow Semantic Versioning.
 
 ## [Unreleased]
 
+### Changed
+- NET-003 version 2: the query rate counts lookups, so the address and HTTPS
+  queries a browser sends together count once, and multicast `.local` names are
+  not counted. Run detection again to update findings made by version 1.
+
+### Fixed
+- The label of a finding spanning the whole dashboard chart was cut off.
+
 ## [0.2.0] - 2026-12-16
 
 ### Added

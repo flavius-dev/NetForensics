@@ -25,8 +25,8 @@ def conn(
     return Conn(i, T + int(at_s * S), SRC, 40000 + i % 20000, dst, port, "tcp", state, sent)
 
 
-def query(i: int, at_s: float, name: str) -> DnsQuery:
-    return DnsQuery(f"e{i:05}", T + int(at_s * S), SRC, name)
+def query(i: int, at_s: float, name: str, qtype: str = "A") -> DnsQuery:
+    return DnsQuery(f"e{i:05}", T + int(at_s * S), SRC, name, qtype)
 
 
 def run(connections=(), queries=(), thresholds: DetectionThresholds | None = None):
@@ -109,9 +109,34 @@ def test_query_rate_subdomains_and_long_labels() -> None:
     assert ids(long) == ["NET-003"] and long[0][1].observed["longest"] == 51
 
 
+def _pairs(names: int, gap_s: float, second: str) -> list[DnsQuery]:
+    """``names`` lookups, each asked twice ``gap_s`` apart: type A, then ``second``."""
+    return [
+        query(2 * n + k, n * 0.5 + k * gap_s, f"site{n}.test", ("A", second)[k])
+        for n in range(names)
+        for k in (0, 1)
+    ]
+
+
+def test_lookup_rate_counts_record_types_once() -> None:
+    # 99 names with two types each are 198 queries but 99 lookups.
+    assert run(queries=_pairs(99, 0.001, "HTTPS")) == []
+    (found,) = run(queries=_pairs(100, 0.001, "HTTPS"))
+    assert found[1].observed["peak"] == 100
+    # All the queries behind the lookups stay linked to the finding.
+    assert len(found[1].evidence) == 200
+
+
+@pytest.mark.parametrize(("gap_s", "second"), [(0.001, "A"), (2.0, "HTTPS")])
+def test_repeated_or_late_queries_are_separate_lookups(gap_s: float, second: str) -> None:
+    (found,) = run(queries=_pairs(60, gap_s, second))
+    assert found[0] == "NET-003" and "high rate" in found[1].title
+
+
 @pytest.mark.parametrize(
     "queries",
     [
+        [query(i, i * 0.5, "_service._tcp.local", "PTR") for i in range(150)],
         [query(i, i * 0.5, "example.test") for i in range(99)],
         [query(i, i, f"h{i}.example.test") for i in range(29)],
         # The same few names over and over are not many subdomains.

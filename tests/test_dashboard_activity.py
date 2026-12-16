@@ -51,6 +51,20 @@ def test_chart_marks_findings_where_they_happened(qtbot) -> None:
 
 
 @pytest.mark.gui
+def test_label_of_a_full_width_finding_stays_on_screen(qtbot) -> None:
+    chart = ActivityChart()
+    qtbot.addWidget(chart)
+    chart.resize(600, 300)
+    # Spans the whole chart, so there is no room on either side of it.
+    chart.set_activity(Activity(10 * _SECOND, _SECOND // 6, (1,) * 60), [_finding()])
+    chart.grab()
+
+    [(area, _)] = chart._marks
+    assert area.left() >= 0
+    assert area.right() <= chart.width()
+
+
+@pytest.mark.gui
 def test_chart_without_data_paints_nothing(qtbot) -> None:
     chart = ActivityChart()
     qtbot.addWidget(chart)

@@ -127,19 +127,27 @@ class ActivityChart(QWidget):
             right = max(x_of(finding.ts_last_ns or finding.ts_first_ns), left + 8)
             left = min(left, plot.right() - 8)
             right = min(right, plot.right())
-            mark = QRectF(left, y + 5, right - left, 10)
-            painter.setPen(Qt.PenStyle.NoPen)
-            painter.setBrush(QColor(SEVERITY_BADGES[finding.severity].fill))
-            painter.drawRoundedRect(mark, 4, 4)
-
             label = f"{finding.rule_id}  {finding.severity}"
-            width = painter.fontMetrics().horizontalAdvance(label)
-            label_x = right + 8 if right + 8 + width <= plot.right() else left - 8 - width
-            painter.setPen(text)
-            painter.drawText(
-                QRectF(label_x, y, width + 2, _LANE_ROW), Qt.AlignmentFlag.AlignVCenter, label
-            )
-            hit = mark.adjusted(-4, -5, 4, 5).united(QRectF(label_x, y, width, _LANE_ROW))
+            width = painter.fontMetrics().horizontalAdvance(label) + 2
+            badge = SEVERITY_BADGES[finding.severity]
+            mark = QRectF(left, y + 5, right - left, 10)
+            ink = text
+            if right + 8 + width <= plot.right():
+                label_box = QRectF(right + 8, y, width, _LANE_ROW)
+            elif left - 8 - width >= 0:
+                label_box = QRectF(left - 8 - width, y, width, _LANE_ROW)
+            else:
+                # No room on either side of a long span: the label goes inside it.
+                mark = QRectF(left, y + 2, right - left, _LANE_ROW - 3)
+                label_box = QRectF(left + 8, mark.top(), width, mark.height())
+                ink = QColor(badge.text)
+
+            painter.setPen(Qt.PenStyle.NoPen)
+            painter.setBrush(QColor(badge.fill))
+            painter.drawRoundedRect(mark, 4, 4)
+            painter.setPen(ink)
+            painter.drawText(label_box, Qt.AlignmentFlag.AlignVCenter, label)
+            hit = mark.adjusted(-4, -5, 4, 5).united(label_box)
             self._marks.append((hit, finding))
 
         hidden = len(self._findings) - _LANE_ROWS

@@ -22,6 +22,7 @@ from netforensics.core.evidence.hashing import CancelCheck, never_cancelled
 from netforensics.storage.repositories.timeline_repository import FAILED_STATES
 
 _NS = 1_000_000_000
+_SAME_LOOKUP_NS = _NS
 _REVERSE_ZONES = (".in-addr.arpa", ".ip6.arpa")
 
 NET_001 = Rule(
@@ -48,13 +49,15 @@ NET_002 = Rule(
 )
 NET_003 = Rule(
     "NET-003",
-    "1",
+    "2",
     "Unusual DNS query activity",
-    "Very frequent queries, many subdomains of one domain or very long labels.",
+    "Very frequent lookups, many subdomains of one domain or very long labels.",
     "low",
     0.4,
     "Content delivery networks, security products and busy resolvers do this legitimately. "
-    "The domain is taken as the last two labels, which is wrong for suffixes such as co.uk.",
+    "The domain is taken as the last two labels, which is wrong for suffixes such as co.uk. "
+    "For the rate, one name asked with different record types within a second counts once, "
+    "and .local (multicast) names are not counted.",
     "dns",
 )
 NET_004 = Rule(
@@ -213,6 +216,31 @@ def _labels(name: str) -> list[str]:
     return name.lower().rstrip(".").split(".")
 
 
+def _lookups(queries: Sequence[DnsQuery]) -> dict[str, list[DnsQuery]]:
+    """Group the queries a client sends for one lookup, keyed by the first one.
+
+    Browsers ask for the address and HTTPS records of a name at once. Queries for
+    the same name with *different* types within a second are one lookup; asking
+    the same type again is another. Multicast names never reach a DNS server.
+    """
+    lookups: dict[str, list[DnsQuery]] = {}
+    current: dict[str, list[DnsQuery]] = {}
+    for query in queries:
+        name = query.name.lower().rstrip(".")
+        if name.endswith(".local"):
+            continue
+        members = current.get(name)
+        if (
+            members
+            and query.ts_ns - members[0].ts_ns <= _SAME_LOOKUP_NS
+            and query.qtype not in {m.qtype for m in members}
+        ):
+            members.append(query)
+        else:
+            current[name] = lookups[query.event_id] = [query]
+    return lookups
+
+
 def dns_activity(
     queries: Sequence[DnsQuery], limits: DnsActivity, is_cancelled: CancelCheck
 ) -> Iterator[Detection]:
@@ -228,14 +256,19 @@ def dns_activity(
         )
 
     for src, group in _grouped(queries, lambda q: q.src_ip, is_cancelled):
-        hits, peak, episodes = _sliding(group, limits.window_s, limits.min_queries)
-        if hits:
+        lookups = _lookups(group)
+        first = [members[0] for members in lookups.values()]
+        counted, peak, episodes = _sliding(first, limits.window_s, limits.min_queries)
+        if counted:
             yield detection(
                 f"rate:{src}",
                 f"{src} sent DNS queries at a high rate",
-                f"Up to {peak} queries within {limits.window_s} s (threshold "
+                f"Up to {peak} lookups within {limits.window_s} s (threshold "
                 f"{limits.min_queries}); {episodes} episode(s).",
-                hits,
+                sorted(
+                    (m for q in counted for m in lookups[q.event_id]),
+                    key=lambda q: (q.ts_ns, q.event_id),
+                ),
                 src,
                 peak=peak,
             )

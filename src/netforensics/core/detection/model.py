@@ -26,6 +26,8 @@ class DnsQuery:
     ts_ns: int
     src_ip: str
     name: str
+    qtype: str = ""
+    """Record type asked for, such as ``A`` or ``HTTPS``; empty if unknown."""
 
 
 @dataclass(frozen=True, slots=True)
