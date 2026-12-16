@@ -161,6 +161,13 @@ each takes 6.5 s to lay out as PDF and pauses the window for about 4 s.
   process, and a false "undeclared import" for `make_demo` in the build script.
 - Released on GitHub by the owner: tag `v0.2.0`.
 
+## v0.2.1
+
+- First check on a real capture (19,088 packets): NET-003 fired on ordinary browsing.
+  Version 2 of the rule counts lookups instead of queries; on that capture the owner
+  then got no finding. One capture does not validate the thresholds.
+- The label of a finding spanning the whole dashboard chart is no longer cut off.
+
 ## Fixed after Phase 1
 
 - Windows dark mode no longer leaks into Fusion widgets (explicit light `QPalette`).

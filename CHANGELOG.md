@@ -5,6 +5,8 @@ versions follow Semantic Versioning.
 
 ## [Unreleased]
 
+## [0.2.1] - 2026-12-16
+
 ### Changed
 - NET-003 version 2: the query rate counts lookups, so the address and HTTPS
   queries a browser sends together count once, and multicast `.local` names are

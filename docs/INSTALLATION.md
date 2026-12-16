@@ -18,7 +18,7 @@ Npcap is **not** required: NetForensics analyzes files, it does not capture traf
 ## Portable archive (Windows)
 
 1. Compare the archive with its published checksum:
-   `Get-FileHash .\NetForensics-0.2.0-windows-x64.zip -Algorithm SHA256`
+   `Get-FileHash .\NetForensics-0.2.1-windows-x64.zip -Algorithm SHA256`
 2. Unpack it to a folder you can write to and run `NetForensics.exe`.
 
 The program is not signed, so Windows SmartScreen warns on first start. Python
