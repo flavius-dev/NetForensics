@@ -159,7 +159,7 @@ each takes 6.5 s to lay out as PDF and pauses the window for about 4 s.
   version 0.2.0 and its portable archive. Left as they are: four seven-parameter
   functions, the size of `core/analysis.py`, the progress `print` of the PDF child
   process, and a false "undeclared import" for `make_demo` in the build script.
-- Not done: a GitHub release of v0.2.0.
+- Released on GitHub by the owner: tag `v0.2.0`.
 
 ## Fixed after Phase 1
 
