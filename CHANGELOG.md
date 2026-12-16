@@ -1,0 +1,20 @@
+# Changelog
+
+All notable changes are documented here. Format based on Keep a Changelog;
+versions follow Semantic Versioning.
+
+## [Unreleased]
+
+### Added
+- Project foundation (Phase 1): `src/` layout, `pyproject.toml`, dev setup script.
+- Settings loader with validation and environment overrides.
+- Rotating JSON-lines logging.
+- SQLite storage layer with explicit transactions, WAL and numbered migrations.
+- Schema v1: cases, evidence, analysis_runs, packets, connections, events,
+  findings, finding_evidence, append-only audit_log.
+- PySide6 main window with 13 navigation sections and a live Dashboard.
+- Automated tests for configuration, database, logging and GUI startup.
+
+### Fixed
+- Windows dark mode no longer affects widget colors (explicit light palette).
+- The main window fits and is centered within the available screen area.

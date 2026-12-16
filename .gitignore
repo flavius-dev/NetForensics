@@ -1,0 +1,57 @@
+# --- Python -----------------------------------------------------------------
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+build/
+dist/
+.venv/
+venv/
+env/
+.python-version
+
+# --- Tooling ----------------------------------------------------------------
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+*.spec.bak
+
+# --- IDEs -------------------------------------------------------------------
+.vscode/
+.idea/
+*.swp
+
+# --- Secrets / environment --------------------------------------------------
+.env
+.env.*
+*.pem
+*.key
+
+# --- Forensic evidence and local data (NEVER commit) ------------------------
+*.pcap
+*.pcapng
+*.cap
+*.pcap.gz
+*.pcapng.gz
+*.db
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite3
+*.log
+/data/
+/cases/
+/tmp/
+/temp/
+/reports_out/
+
+# Synthetic test fixtures are explicitly allowed (generated, no real traffic)
+!tests/fixtures/synthetic/*.pcap
+!tests/fixtures/synthetic/*.pcapng
+
+# --- OS ---------------------------------------------------------------------
+Thumbs.db
+desktop.ini
+.DS_Store

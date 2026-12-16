@@ -1,0 +1,117 @@
+"""Main application window: navigation sidebar + stacked content views."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+
+from PySide6.QtWidgets import (
+    QHBoxLayout,
+    QLabel,
+    QListWidget,
+    QMainWindow,
+    QStackedWidget,
+    QVBoxLayout,
+    QWidget,
+)
+
+from netforensics import APP_NAME, __version__
+from netforensics.app.bootstrap import AppContext
+from netforensics.desktop.views.dashboard_view import DashboardView
+from netforensics.desktop.views.planned_view import PlannedView
+from netforensics.desktop.windows.geometry import initial_window_geometry
+from netforensics.storage.repositories.stats_repository import DashboardStats, StatsRepository
+
+
+@dataclass(frozen=True, slots=True)
+class Section:
+    key: str
+    title: str
+    phase: int
+    summary: str
+
+
+SECTIONS: tuple[Section, ...] = (
+    Section("dashboard", "Dashboard", 1, ""),
+    Section("cases", "Cases", 2, "Create and manage forensic cases stored locally."),
+    Section(
+        "evidence",
+        "Evidence Manager",
+        2,
+        "Import PCAP/PCAPNG files, compute SHA-256 and verify integrity.",
+    ),
+    Section(
+        "packets",
+        "Packet Explorer",
+        7,
+        "Browse TShark-extracted packet metadata with frame references.",
+    ),
+    Section(
+        "connections", "Network Connections", 7, "Connections from Zeek conn.log and derived flows."
+    ),
+    Section("dns", "DNS Analysis", 7, "DNS queries and responses."),
+    Section("http", "HTTP Analysis", 7, "HTTP request and response metadata."),
+    Section("tls", "TLS Analysis", 7, "TLS handshakes, SNI and certificate metadata."),
+    Section("timeline", "Timeline", 5, "Chronological, filterable view of normalized events."),
+    Section(
+        "findings",
+        "Detection Findings",
+        6,
+        "Explainable rule-based findings linked to their supporting evidence.",
+    ),
+    Section("reports", "Reports", 8, "HTML, JSON and PDF reports."),
+    Section("audit", "Audit Log", 2, "Hash-chained, tamper-evident record of actions."),
+    Section("settings", "Settings", 2, "Data directory, tool paths and analysis defaults."),
+)
+
+
+class MainWindow(QMainWindow):
+    def __init__(self, context: AppContext, parent: QWidget | None = None) -> None:
+        super().__init__(parent)
+        self._context = context
+        self.setWindowTitle(f"{APP_NAME} {__version__}")
+        geometry, minimum_size = initial_window_geometry(self.screen().availableGeometry())
+        self.setMinimumSize(minimum_size)
+        self.setGeometry(geometry)
+
+        central = QWidget()
+        layout = QHBoxLayout(central)
+        layout.setContentsMargins(0, 0, 0, 0)
+        layout.setSpacing(0)
+
+        sidebar = QWidget()
+        sidebar.setFixedWidth(220)
+        sidebar_layout = QVBoxLayout(sidebar)
+        sidebar_layout.setContentsMargins(0, 0, 0, 0)
+        sidebar_layout.setSpacing(0)
+        header = QLabel(APP_NAME)
+        header.setObjectName("NavHeader")
+        sidebar_layout.addWidget(header)
+
+        self.navigation = QListWidget()
+        self.navigation.setObjectName("Navigation")
+        self.stack = QStackedWidget()
+
+        for section in SECTIONS:
+            self.navigation.addItem(section.title)
+            if section.key == "dashboard":
+                self.dashboard = DashboardView(self._load_dashboard_stats)
+                self.stack.addWidget(self.dashboard)
+            else:
+                self.stack.addWidget(PlannedView(section.title, section.phase, section.summary))
+
+        sidebar_layout.addWidget(self.navigation)
+        layout.addWidget(sidebar)
+        layout.addWidget(self.stack, 1)
+        self.setCentralWidget(central)
+
+        self.navigation.currentRowChanged.connect(self.stack.setCurrentIndex)
+        self.navigation.setCurrentRow(0)
+
+        self.statusBar().showMessage(
+            f"Offline mode  ·  Data: {context.settings.data_dir}  ·  "
+            f"Schema v{context.schema_version}"
+        )
+
+    def _load_dashboard_stats(self) -> DashboardStats:
+        with self._context.database.connection() as conn:
+            return StatsRepository(conn).dashboard_stats()
