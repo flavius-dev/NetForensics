@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Callable
 
-from PySide6.QtCore import Qt
+from PySide6.QtCore import Qt, QThreadPool
 from PySide6.QtWidgets import (
     QFrame,
     QGridLayout,
@@ -16,6 +16,7 @@ from PySide6.QtWidgets import (
 )
 
 from netforensics.desktop.theme import SEVERITY_COLORS
+from netforensics.desktop.workers.task import BackgroundTask
 from netforensics.storage.repositories.stats_repository import SEVERITY_LEVELS, DashboardStats
 
 
@@ -43,8 +44,7 @@ class DashboardView(QWidget):
     """Shows counts from the database.
 
     ``stats_provider`` is injected so the view never talks to SQLite directly.
-    Note: aggregate counts run on the GUI thread for now; once captures with
-    millions of packets are stored (Phase 3), the refresh moves to a worker.
+    It runs on a worker thread, because counting many packets takes time.
     """
 
     def __init__(
@@ -55,6 +55,9 @@ class DashboardView(QWidget):
         super().__init__(parent)
         self._stats_provider = stats_provider
         self._active_case_name: str | None = None
+        self._task: BackgroundTask | None = None
+        self._refresh_again = False
+        self._pool = QThreadPool(self)
 
         root = QVBoxLayout(self)
         root.setContentsMargins(24, 20, 24, 20)
@@ -123,12 +126,39 @@ class DashboardView(QWidget):
         self._active_case_name = name
         self.refresh()
 
+    @property
+    def busy(self) -> bool:
+        return self._task is not None
+
     def refresh(self) -> None:
-        stats = self._stats_provider()
         self.active_case_label.setText(
             f"Active case: {self._active_case_name or 'none selected'}"
-            "  ·  counts below cover all cases"
+            "  ·  counts below cover all cases (latest complete analysis of each file)"
         )
+        if self.busy:
+            self._refresh_again = True
+            return
+        task = BackgroundTask(lambda _progress, _cancelled: self._stats_provider())
+        task.signals.succeeded.connect(self._show_stats)
+        task.signals.failed.connect(self._failed)
+        self._task = task
+        self._pool.start(task)
+
+    def shutdown(self) -> None:
+        self._refresh_again = False
+        self._pool.waitForDone()
+
+    def _done(self) -> None:
+        self._task = None
+        if self._refresh_again:
+            self._refresh_again = False
+            self.refresh()
+
+    def _failed(self, message: str) -> None:
+        self.last_activity_label.setText(f"Counts could not be loaded: {message}")
+        self._done()
+
+    def _show_stats(self, stats: DashboardStats) -> None:
         for key, card in self.cards.items():
             card.set_value(f"{getattr(stats, key):,}")
         for level, label in self.severity_labels.items():
@@ -138,3 +168,4 @@ class DashboardView(QWidget):
             if stats.last_analysis_utc
             else "Latest analysis activity: no analysis has been run yet"
         )
+        self._done()

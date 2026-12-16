@@ -9,7 +9,7 @@ NetForensics is pre-alpha. Only a development installation exists.
 | Windows 11 (64-bit) or Linux | — | Phase 1 |
 | Python | 3.11+ (developed on 3.13) | Phase 1 |
 | PySide6-Essentials | 6.8+ (installed automatically) | Phase 1 |
-| Wireshark / TShark | to be pinned in Phase 3 | Phase 3 |
+| Wireshark / TShark | 5.x tested; 4.x accepted but untested | Phase 3 |
 | WSL2 + Linux distribution + Zeek | to be pinned in Phase 4 | Phase 4 |
 
 TShark and Zeek are **external** dependencies and are not bundled.
@@ -44,3 +44,6 @@ Example `settings.json`:
 ```json
 { "data_dir": "D:\\NetForensicsData", "log_level": "INFO" }
 ```
+
+TShark is found on `PATH` or in `Program Files\Wireshark`. To use another copy,
+set `"tshark_path"` to the absolute path of the executable.

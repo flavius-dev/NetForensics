@@ -35,5 +35,9 @@ class FileChangedError(EvidenceError):
     """The file changed while it was being read."""
 
 
+class ToolError(NetForensicsError):
+    """An external analysis tool is missing, unusable or failed."""
+
+
 class OperationCancelled(NetForensicsError):
     """The user cancelled a long-running operation."""

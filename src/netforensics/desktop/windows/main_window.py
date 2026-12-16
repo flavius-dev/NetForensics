@@ -17,6 +17,7 @@ from PySide6.QtWidgets import (
 
 from netforensics import APP_NAME, __version__
 from netforensics.app.bootstrap import AppContext
+from netforensics.core.analysis import AnalysisService
 from netforensics.core.audit import AuditService
 from netforensics.core.cases import CaseService
 from netforensics.core.evidence.service import EvidenceService
@@ -25,6 +26,7 @@ from netforensics.desktop.views.audit_view import AuditView
 from netforensics.desktop.views.cases_view import CasesView
 from netforensics.desktop.views.dashboard_view import DashboardView
 from netforensics.desktop.views.evidence_view import EvidenceView
+from netforensics.desktop.views.packets_view import PacketsView
 from netforensics.desktop.views.planned_view import PlannedView
 from netforensics.desktop.windows.geometry import initial_window_geometry
 from netforensics.storage.repositories.stats_repository import DashboardStats, StatsRepository
@@ -50,7 +52,7 @@ SECTIONS: tuple[Section, ...] = (
     Section(
         "packets",
         "Packet Explorer",
-        7,
+        3,
         "Browse TShark-extracted packet metadata with frame references.",
     ),
     Section(
@@ -101,12 +103,18 @@ class MainWindow(QMainWindow):
 
         self.dashboard = DashboardView(self._load_dashboard_stats)
         self.cases_view = CasesView(CaseService(context.database))
-        self.evidence_view = EvidenceView(EvidenceService(context.database))
+        evidence = EvidenceService(context.database)
+        analysis = AnalysisService(
+            context.database, context.settings.temp_dir, context.settings.tshark_path
+        )
+        self.evidence_view = EvidenceView(evidence, analysis)
+        self.packets_view = PacketsView(evidence, analysis)
         self.audit_view = AuditView(AuditService(context.database))
         views: dict[str, QWidget] = {
             "dashboard": self.dashboard,
             "cases": self.cases_view,
             "evidence": self.evidence_view,
+            "packets": self.packets_view,
             "audit": self.audit_view,
         }
         for section in SECTIONS:
@@ -141,11 +149,13 @@ class MainWindow(QMainWindow):
 
     def _set_active_case(self, case: Case | None) -> None:
         self.evidence_view.set_case(case)
+        self.packets_view.set_case(case)
         self.dashboard.set_active_case(case.name if case else None)
 
     def closeEvent(self, event: QCloseEvent) -> None:
         self.evidence_view.shutdown()
         self.audit_view.shutdown()
+        self.dashboard.shutdown()
         super().closeEvent(event)
 
     def _load_dashboard_stats(self) -> DashboardStats:

@@ -1,4 +1,4 @@
-"""Evidence of the active case: import and integrity verification."""
+"""Evidence of the active case: import, integrity verification and analysis."""
 
 from __future__ import annotations
 
@@ -7,8 +7,9 @@ from pathlib import Path
 from PySide6.QtCore import QThreadPool, Signal
 from PySide6.QtWidgets import QFileDialog, QHBoxLayout, QProgressBar, QPushButton, QWidget
 
+from netforensics.core.analysis import AnalysisResult, AnalysisService
 from netforensics.core.evidence.service import EvidenceService, VerificationResult
-from netforensics.core.models import Case, CaseStatus, Evidence, VerificationStatus
+from netforensics.core.models import Case, CaseStatus, Evidence, RunStatus, VerificationStatus
 from netforensics.desktop.views.common import RecordTable, selectable_label, view_layout
 from netforensics.desktop.workers.task import BackgroundTask, TaskFunction
 
@@ -21,12 +22,26 @@ _STATUS_TEXT = {
 }
 
 
+def _analysis_message(result: AnalysisResult) -> str:
+    if result.status is RunStatus.COMPLETED:
+        return f"Analysis complete: {result.packets:,} packets, {result.events:,} protocol events."
+    if result.status is RunStatus.CANCELLED:
+        return "Analysis cancelled; partial results were removed."
+    return f"Analysis FAILED and is incomplete ({result.packets:,} packets): {result.message}"
+
+
 class EvidenceView(QWidget):
     data_changed = Signal()
 
-    def __init__(self, evidence: EvidenceService, parent: QWidget | None = None) -> None:
+    def __init__(
+        self,
+        evidence: EvidenceService,
+        analysis: AnalysisService,
+        parent: QWidget | None = None,
+    ) -> None:
         super().__init__(parent)
         self._evidence = evidence
+        self._analysis = analysis
         self._case: Case | None = None
         self._items: dict[str, Evidence] = {}
         self._task: BackgroundTask | None = None
@@ -46,11 +61,18 @@ class EvidenceView(QWidget):
         self.import_button.clicked.connect(self._choose_file)
         self.verify_button = QPushButton("Verify integrity")
         self.verify_button.clicked.connect(self.verify_selected)
+        self.analyze_button = QPushButton("Analyze")
+        self.analyze_button.clicked.connect(self.analyze_selected)
         self.cancel_button = QPushButton("Cancel")
         self.cancel_button.clicked.connect(self.cancel)
         self.progress_bar = QProgressBar()
         self.progress_bar.setRange(0, 1000)
-        for widget in (self.import_button, self.verify_button, self.cancel_button):
+        for widget in (
+            self.import_button,
+            self.verify_button,
+            self.analyze_button,
+            self.cancel_button,
+        ):
             buttons.addWidget(widget)
         buttons.addWidget(self.progress_bar, 10)
         buttons.addStretch(1)  # keeps the buttons compact while the bar is hidden
@@ -122,6 +144,7 @@ class EvidenceView(QWidget):
         is_open = self._case is not None and self._case.status is CaseStatus.OPEN
         self.import_button.setEnabled(idle and is_open)
         self.verify_button.setEnabled(idle and self._selected() is not None)
+        self.analyze_button.setEnabled(idle and is_open and self._selected() is not None)
         self.cancel_button.setVisible(not idle)
         self.progress_bar.setVisible(not idle)
 
@@ -154,6 +177,17 @@ class EvidenceView(QWidget):
             ),
         )
 
+    def analyze_selected(self) -> None:
+        item = self._selected()
+        if item is None or self.busy:
+            return
+        self._start(
+            f"Analyzing {item.file_name} with TShark…",
+            lambda progress, cancelled: self._analysis.analyze(
+                item.evidence_id, progress=progress, is_cancelled=cancelled
+            ),
+        )
+
     def _start(self, message: str, function: TaskFunction) -> None:
         task = BackgroundTask(function)
         task.signals.progress.connect(self.progress_bar.setValue)
@@ -178,6 +212,8 @@ class EvidenceView(QWidget):
                 self._finish("Integrity verified: SHA-256 matches the value at import.")
             else:
                 self._finish(f"INTEGRITY PROBLEM ({result.status}): {result.message}")
+        elif isinstance(result, AnalysisResult):
+            self._finish(_analysis_message(result))
         else:
             assert isinstance(result, Evidence)
             self._finish(f"Imported {result.file_name}.")

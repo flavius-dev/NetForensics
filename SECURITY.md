@@ -10,13 +10,17 @@ credential extraction or any offensive activity, and such features will not be a
 
 - Capture files are treated as untrusted input.
 - External tools are run with argument lists (never `shell=True`), timeouts and
-  isolated temporary directories. *(Phase 3+)*
+  isolated temporary directories. TShark runs without name resolution and with a
+  throwaway profile.
+- Before storage, URL query values, fragments and user information are masked,
+  and summaries of FTP, POP, IMAP, SMTP, Telnet and IRC are omitted. This is
+  not complete secret removal: URL paths, host and DNS names are stored as is.
 - Extracted files are never executed; external links are never opened automatically.
 - No network access, telemetry or uploads by default.
 - Logs contain identifiers, not payloads or credentials.
 - Original evidence is only opened for reading; its SHA-256 is recorded at import
-  and can be re-verified on demand. Verification before and after every analysis
-  arrives with analysis itself *(Phase 3+)*.
+  and can be re-verified on demand. It is also verified before and after every
+  analysis.
 - The audit log is hash-chained and append-only at the database level. This is
   **tamper-evident, not tamper-proof**.
 

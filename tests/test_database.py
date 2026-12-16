@@ -202,7 +202,7 @@ def test_dashboard_stats_on_empty_database(database: Database) -> None:
 def test_dashboard_stats_counts_records(database: Database) -> None:
     with database.connection() as conn:
         insert_case_evidence_run(conn)
-        conn.execute("UPDATE analysis_runs SET finished_at_utc = ?", (NOW,))
+        conn.execute("UPDATE analysis_runs SET status = 'completed', finished_at_utc = ?", (NOW,))
         conn.execute(
             "INSERT INTO events (event_id, run_id, evidence_id, event_type, ts_ns, source_engine)"
             " VALUES ('ev1','r1','e1','dns_query',1,'zeek')"

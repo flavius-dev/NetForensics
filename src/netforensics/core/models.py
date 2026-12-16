@@ -57,6 +57,64 @@ class Evidence:
     notes: str | None = None
 
 
+class RunStatus(StrEnum):
+    PENDING = "pending"
+    RUNNING = "running"
+    COMPLETED = "completed"
+    FAILED = "failed"
+    """Failed runs may hold partial results and must be presented as incomplete."""
+    CANCELLED = "cancelled"
+
+
+@dataclass(frozen=True, slots=True)
+class AnalysisRun:
+    run_id: str
+    case_id: str
+    evidence_id: str
+    status: RunStatus
+    started_at_utc: str | None = None
+    finished_at_utc: str | None = None
+    config_json: str = "{}"
+    tool_versions_json: str = "{}"
+    sha256_before: str | None = None
+    sha256_after: str | None = None
+    error_message: str | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class Packet:
+    """Metadata of one frame as reported by TShark (an observed fact)."""
+
+    frame_number: int
+    ts_ns: int
+    ts_original: str
+    src_ip: str | None = None
+    dst_ip: str | None = None
+    src_port: int | None = None
+    dst_port: int | None = None
+    protocol: str | None = None
+    frame_length: int | None = None
+    tcp_flags: str | None = None
+    info: str | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class Event:
+    """Protocol metadata found in one frame."""
+
+    event_type: str
+    frame_number: int
+    ts_ns: int
+    ts_original: str
+    src_ip: str | None
+    dst_ip: str | None
+    src_port: int | None
+    dst_port: int | None
+    protocol: str | None
+    description: str
+    details_json: str = "{}"
+
+
 @dataclass(frozen=True, slots=True)
 class AuditEntry:
     entry_id: int

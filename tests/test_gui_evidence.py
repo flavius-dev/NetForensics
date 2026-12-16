@@ -1,11 +1,13 @@
 from __future__ import annotations
 
+import sys
 from pathlib import Path
 
 import pytest
 
 from capture_factory import pcap_bytes
 from netforensics.app.bootstrap import bootstrap
+from netforensics.core.engines.tshark import TShark
 from netforensics.core.errors import OperationCancelled
 from netforensics.core.models import CaseStatus
 from netforensics.desktop.dialogs.case_dialog import CaseDialog
@@ -45,7 +47,7 @@ def test_case_import_verify_and_audit_flow(qtbot, window: MainWindow, tmp_path: 
     qtbot.waitUntil(lambda: _idle(evidence))
     assert evidence.table.rowCount() == 1
     assert "Imported sample.pcap" in evidence.status_label.text()
-    assert window.dashboard.cards["evidence_files"].value_label.text() == "1"
+    qtbot.waitUntil(lambda: window.dashboard.cards["evidence_files"].value_label.text() == "1")
 
     evidence.table.selectRow(0)
     evidence.verify_selected()
@@ -102,3 +104,29 @@ def test_task_reports_cancellation(qtbot) -> None:
     task.cancel()
     with qtbot.waitSignal(task.signals.cancelled):
         task.run()
+
+
+def test_analyze_and_browse_packets(qtbot, window: MainWindow, tmp_path: Path) -> None:
+    fake = Path(__file__).with_name("fake_tshark.py")
+    # Replace the tool only; everything else is the real application wiring.
+    window.evidence_view._analysis._tool_factory = lambda: TShark(
+        [sys.executable, str(fake), "crash"]
+    )
+    capture = tmp_path / "sample.pcap"
+    capture.write_bytes(pcap_bytes(packets=3))
+    window.cases_view.create_case("c")
+    evidence = window.evidence_view
+    evidence.start_import(capture)
+    qtbot.waitUntil(lambda: _idle(evidence))
+    evidence.table.selectRow(0)
+    evidence.analyze_selected()
+    qtbot.waitUntil(lambda: _idle(evidence))
+    assert "FAILED and is incomplete (3 packets)" in evidence.status_label.text()
+
+    _show(window, "packets")
+    packets = window.packets_view
+    assert packets.table.rowCount() == 3
+    assert "INCOMPLETE" in packets.run_label.text()
+    assert not packets.next_button.isEnabled()
+    packets.table.selectRow(1)
+    assert "Frame 2" in packets.details_label.text()

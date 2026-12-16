@@ -2,7 +2,8 @@
 
 Resolution order for every setting (first match wins):
 
-1. Environment variable (``NETFORENSICS_DATA_DIR``, ``NETFORENSICS_LOG_LEVEL``).
+1. Environment variable (``NETFORENSICS_DATA_DIR``, ``NETFORENSICS_LOG_LEVEL``,
+   ``NETFORENSICS_TSHARK_PATH``).
 2. The user settings file (``settings.json`` in the platform config directory).
 3. Built-in defaults.
 
@@ -32,9 +33,10 @@ DATABASE_FILE_NAME = "netforensics.db"
 ENV_DATA_DIR = "NETFORENSICS_DATA_DIR"
 ENV_LOG_LEVEL = "NETFORENSICS_LOG_LEVEL"
 ENV_CONFIG_DIR = "NETFORENSICS_CONFIG_DIR"
+ENV_TSHARK_PATH = "NETFORENSICS_TSHARK_PATH"
 
 VALID_LOG_LEVELS = ("DEBUG", "INFO", "WARNING", "ERROR")
-_KNOWN_KEYS = {"data_dir", "log_level"}
+_KNOWN_KEYS = {"data_dir", "log_level", "tshark_path"}
 
 
 class ConfigError(Exception):
@@ -48,6 +50,8 @@ class AppSettings:
     data_dir: Path
     log_level: str = "INFO"
     settings_file: Path | None = None
+    tshark_path: Path | None = None
+    """Explicit TShark executable; ``None`` means search for it."""
 
     @property
     def database_path(self) -> Path:
@@ -134,6 +138,17 @@ def _validate_log_level(value: Any, source: str) -> str:
     return value.upper()
 
 
+def _validate_tool_path(value: Any, source: str) -> Path:
+    # Existence is checked when the tool is used, so a missing tool never
+    # prevents the application from starting.
+    if not isinstance(value, str) or not value.strip():
+        raise ConfigError(f"tshark_path from {source} must be a non-empty string")
+    path = Path(value.strip())
+    if not path.is_absolute():
+        raise ConfigError(f"tshark_path from {source} must be an absolute path, got: {value!r}")
+    return path
+
+
 def load_settings(
     settings_file: Path | None = None,
     env: Mapping[str, str] | None = None,
@@ -157,4 +172,15 @@ def load_settings(
     else:
         log_level = "INFO"
 
-    return AppSettings(data_dir=data_dir, log_level=log_level, settings_file=settings_file)
+    tshark_path = None
+    if env.get(ENV_TSHARK_PATH):
+        tshark_path = _validate_tool_path(env[ENV_TSHARK_PATH], f"${ENV_TSHARK_PATH}")
+    elif "tshark_path" in file_values:
+        tshark_path = _validate_tool_path(file_values["tshark_path"], str(settings_file))
+
+    return AppSettings(
+        data_dir=data_dir,
+        log_level=log_level,
+        settings_file=settings_file,
+        tshark_path=tshark_path,
+    )

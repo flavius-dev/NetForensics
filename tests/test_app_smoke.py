@@ -35,7 +35,13 @@ def test_main_window_sections(qtbot, isolated_env: dict[str, str]) -> None:
         for index, section in enumerate(SECTIONS)
         if isinstance(window.stack.widget(index), PlannedView)
     }
-    assert planned == {s.key for s in SECTIONS} - {"dashboard", "cases", "evidence", "audit"}
+    assert planned == {s.key for s in SECTIONS} - {
+        "dashboard",
+        "cases",
+        "evidence",
+        "packets",
+        "audit",
+    }
 
     window.navigation.setCurrentRow(9)
     assert window.stack.currentIndex() == 9
@@ -46,6 +52,7 @@ def test_main_window_sections(qtbot, isolated_env: dict[str, str]) -> None:
 def test_dashboard_shows_zero_counts(qtbot, isolated_env: dict[str, str]) -> None:
     window = MainWindow(bootstrap(env=isolated_env))
     qtbot.addWidget(window)
+    qtbot.waitUntil(lambda: not window.dashboard.busy)
     values = {key: card.value_label.text() for key, card in window.dashboard.cards.items()}
     assert set(values.values()) == {"0"}
     assert "no analysis has been run yet" in window.dashboard.last_activity_label.text()

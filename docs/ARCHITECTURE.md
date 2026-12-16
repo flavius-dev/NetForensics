@@ -1,6 +1,6 @@
 # Architecture
 
-Status: describes what exists after **Phase 2**. Planned parts are marked as such.
+Status: describes what exists after **Phase 3**. Planned parts are marked as such.
 
 ## Layers
 
@@ -10,8 +10,9 @@ app/      (entry, bootstrap)    -> composition root, builds AppContext
 config/   (settings)            -> no Qt, no DB
 storage/  (SQLite, migrations,  -> no Qt
            repositories)
-core/     (forensic engine)     -> cases, evidence, audit; no Qt
-                                    PLANNED: engines, normalization, correlation,
+core/     (forensic engine)     -> cases, evidence, audit, engines (TShark),
+                                    analysis; no Qt
+                                    PLANNED: normalization, correlation,
                                     timeline, detection
 reporting/                      -> PLANNED (Phase 8)
 ```
@@ -46,6 +47,7 @@ Startup errors are shown in a dialog and the app exits with code 2.
 |---|---|---|
 | `data_dir` | `NETFORENSICS_DATA_DIR` | `%LOCALAPPDATA%\NetForensics` (Windows), `~/.local/share/netforensics` (Linux) |
 | `log_level` | `NETFORENSICS_LOG_LEVEL` | `INFO` |
+| `tshark_path` | `NETFORENSICS_TSHARK_PATH` | searched on PATH, then Program Files |
 | settings file location | `NETFORENSICS_CONFIG_DIR` | `%APPDATA%\NetForensics\settings.json` |
 
 ## Database
@@ -98,7 +100,8 @@ stored details text and previous hash (64 zeros for the first entry). Changes
 and their audit entries are written in one transaction.
 
 Actions: `case.created`, `case.updated`, `case.status_changed`,
-`evidence.imported`, `evidence.verified`. Rejected imports are not recorded.
+`evidence.imported`, `evidence.verified`, `analysis.started`,
+`analysis.completed`, `analysis.failed`, `analysis.cancelled`. Rejected imports are not recorded.
 Details contain file paths and case text, which may include personal data.
 
 The triggers and hash chain make tampering **evident**, not impossible: anyone
@@ -118,8 +121,33 @@ cancels and waits for running tasks.
 object per line with UTC timestamps. Context is passed via `extra=` with
 identifiers only — never payloads or credentials.
 
-## Planned: external tools
+## TShark analysis
 
-TShark and Zeek are external processes invoked with argument arrays (never
-`shell=True`), timeouts and isolated temp directories. On Windows, Zeek runs
-inside WSL2 because native Windows support is experimental.
+`core/analysis.py` hashes the file, runs `tshark -r <file> -n -T ek` with the
+fields listed in `core/engines/tshark_parser.py`, stores batches of 2,000
+packets, then hashes again. The process gets a temporary `WIRESHARK_CONFIG_DIR`
+under `<data_dir>/temp`, is killed on cancellation or after 120 s without
+output, and its path and version are stored with the run (5.x is tested, older
+than 4.0 is refused).
+
+| Run status | Meaning | Stored results |
+|---|---|---|
+| `completed` | TShark succeeded and both hashes match the import hash | all |
+| `failed` | tool, parse or integrity error | partial, shown as incomplete |
+| `cancelled` | stopped by the user | removed |
+| `running` | in progress, or the application stopped abnormally | partial |
+
+- `packets`: one row per frame. Addresses and ports are those of the innermost
+  layer actually carried by the frame, never of a packet quoted by ICMP.
+- `events`: `dns_query`, `dns_response`, `http_request`, `http_response`,
+  `tls_client_hello`, `tls_server_hello`, `icmp`, each with its frame number,
+  `source_engine = tshark` and `correlation_method = none`.
+- Progress during extraction is an estimate from frame lengths.
+- Retransmitted TCP segments are normally not dissected again by TShark, so
+  they produce packets but no protocol events.
+- Dashboard counts use only the latest completed run of each evidence item.
+
+## Planned: Zeek
+
+An external process under the same rules. On Windows it runs inside WSL2
+because native Windows support is experimental.

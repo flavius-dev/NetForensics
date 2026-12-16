@@ -19,6 +19,8 @@ versions follow Semantic Versioning.
   verification of the original files.
 - Hash-chained audit log with chain verification.
 - Cases, Evidence Manager and Audit Log views; cancellable background tasks.
+- TShark analysis: packet and protocol metadata, run history, secret masking,
+  basic Packet Explorer; dashboard counts moved off the GUI thread.
 
 ### Fixed
 - Windows dark mode no longer affects widget colors (explicit light palette).
