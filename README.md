@@ -142,6 +142,8 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\setup_dev.ps1 -Dat
 
 - Detection thresholds are **not validated**. The first real capture already
   showed a false alarm, fixed in v0.2.1.
+- Tried on nine public captures: the port scans were found, and two of three normal
+  DNS captures raised a false alarm ([evaluation](docs/EVALUATION.md)).
 - Tested on one Windows 11 computer. Linux is untested and has no package.
 - Automated runs on GitHub use TShark; the tests that need Zeek run only locally.
 - The database and reports are not encrypted, and the program is not signed.
@@ -165,6 +167,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\setup_dev.ps1 -Dat
 [User guide](docs/USER_GUIDE.md) ·
 [Architecture](docs/ARCHITECTURE.md) ·
 [Detection rules](docs/DETECTION_RULES.md) ·
+[Evaluation](docs/EVALUATION.md) ·
 [Roadmap](docs/ROADMAP.md) ·
 [Installation](docs/INSTALLATION.md) ·
 [Development](docs/DEVELOPMENT.md) ·
