@@ -174,7 +174,10 @@ each takes 6.5 s to lay out as PDF and pauses the window for about 4 s.
 - GitHub Actions workflow (`.github/workflows/ci.yml`): ruff and pytest on Windows with
   Python 3.11 and 3.13 and the current Wireshark; Zeek tests skip there.
 - README: design decisions and limits.
-- Next: evaluation of the detection rules on public captures with known content.
+- Evaluation on nine public captures: see [EVALUATION.md](EVALUATION.md). NET-002 fired
+  on all three port scans; NET-003 fired on two of three normal DNS captures.
+- Known issue: a Zeek timestamp with more than nine decimals fails the Zeek analysis
+  (seen on a capture whose times start near 1970).
 
 ## Fixed after Phase 1
 
