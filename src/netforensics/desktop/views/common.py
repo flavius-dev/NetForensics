@@ -4,16 +4,21 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 
-from PySide6.QtCore import Qt
+from PySide6.QtCore import Qt, Signal
 from PySide6.QtWidgets import (
     QAbstractItemView,
+    QHBoxLayout,
     QHeaderView,
     QLabel,
+    QLineEdit,
+    QPushButton,
     QTableWidget,
     QTableWidgetItem,
     QVBoxLayout,
     QWidget,
 )
+
+from netforensics.core.filters import RecordFilter, parse_filter
 
 _KEY_ROLE = Qt.ItemDataRole.UserRole
 
@@ -42,6 +47,41 @@ def selectable_label() -> QLabel:
     label.setTextFormat(Qt.TextFormat.PlainText)
     label.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
     return label
+
+
+class FilterBar(QWidget):
+    """Labelled text filters; ``applied`` fires on Enter, Apply or Clear."""
+
+    applied = Signal()
+
+    def __init__(self, fields: Sequence[tuple[str, str, str]], parent: QWidget | None = None):
+        """``fields`` are ``(filter key, label, placeholder)``."""
+        super().__init__(parent)
+        layout = QHBoxLayout(self)
+        layout.setContentsMargins(0, 0, 0, 0)
+        self.edits: dict[str, QLineEdit] = {}
+        for key, label, hint in fields:
+            edit = QLineEdit()
+            edit.setPlaceholderText(hint)
+            edit.returnPressed.connect(self.applied)
+            self.edits[key] = edit
+            layout.addWidget(QLabel(label))
+            layout.addWidget(edit, 1)
+        apply_button = QPushButton("Apply")
+        apply_button.clicked.connect(self.applied)
+        clear_button = QPushButton("Clear")
+        clear_button.clicked.connect(self.clear)
+        layout.addWidget(apply_button)
+        layout.addWidget(clear_button)
+
+    def value(self) -> RecordFilter:
+        """Raises ``ValidationError`` for text that is not a valid value."""
+        return parse_filter({key: edit.text() for key, edit in self.edits.items()})
+
+    def clear(self) -> None:
+        for edit in self.edits.values():
+            edit.clear()
+        self.applied.emit()
 
 
 class RecordTable(QTableWidget):

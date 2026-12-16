@@ -7,11 +7,27 @@ from collections.abc import Sequence
 from dataclasses import fields
 from operator import attrgetter
 
+from netforensics.core.filters import RecordFilter
 from netforensics.core.models import Connection
+from netforensics.storage.repositories.filtering import where
 
 _NAMES = tuple(f.name for f in fields(Connection) if f.name != "connection_id")
 _COLUMNS = ", ".join(_NAMES)
 _VALUES = attrgetter(*_NAMES)
+
+
+def _conditions(filters: RecordFilter) -> tuple[str, list[object]]:
+    return where(
+        (
+            (filters.ip, "(+src_ip = ? OR +dst_ip = ?)"),
+            (filters.port, "(src_port = ? OR dst_port = ?)"),
+            (filters.protocol, "upper(protocol) = upper(?)"),
+            (filters.service, "upper(service) = upper(?)"),
+            (filters.state, "upper(conn_state) = upper(?)"),
+            (filters.start_ns, "ts_start_ns >= ?"),
+            (filters.end_ns, "ts_start_ns <= ?"),
+        )
+    )
 
 
 class ConnectionRepository:
@@ -34,17 +50,20 @@ class ConnectionRepository:
                 ids[item.zeek_uid] = cursor.lastrowid
         return ids
 
-    def page(self, run_id: str, offset: int, limit: int) -> list[Connection]:
-        sql = (
-            f"SELECT {_COLUMNS}, connection_id FROM connections WHERE run_id = ? "  # noqa: S608
-            "ORDER BY ts_start_ns, connection_id LIMIT ? OFFSET ?"
+    def page(self, run_id: str, filters: RecordFilter, offset: int, limit: int) -> list[Connection]:
+        sql, values = _conditions(filters)
+        rows = self._conn.execute(
+            f"SELECT {_COLUMNS}, connection_id FROM connections WHERE run_id = ?{sql} "  # noqa: S608
+            "ORDER BY ts_start_ns, connection_id LIMIT ? OFFSET ?",
+            (run_id, *values, limit, offset),
         )
-        rows = self._conn.execute(sql, (run_id, limit, offset))
         return [Connection(**dict(row)) for row in rows]
 
-    def count(self, run_id: str) -> int:
+    def count(self, run_id: str, filters: RecordFilter) -> int:
+        sql, values = _conditions(filters)
         row = self._conn.execute(
-            "SELECT COUNT(*) FROM connections WHERE run_id = ?", (run_id,)
+            f"SELECT COUNT(*) FROM connections WHERE run_id = ?{sql}",  # noqa: S608
+            (run_id, *values),
         ).fetchone()
         return int(row[0])
 

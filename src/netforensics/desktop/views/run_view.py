@@ -4,12 +4,21 @@ from __future__ import annotations
 
 from datetime import UTC, datetime
 
+from PySide6.QtCore import QThreadPool
 from PySide6.QtWidgets import QComboBox, QHBoxLayout, QLabel, QPushButton, QWidget
 
 from netforensics.core.analysis import AnalysisService
+from netforensics.core.errors import NetForensicsError
 from netforensics.core.evidence.service import EvidenceService
+from netforensics.core.filters import RecordFilter
 from netforensics.core.models import AnalysisRun, Case, RunStatus
-from netforensics.desktop.views.common import RecordTable, selectable_label, view_layout
+from netforensics.desktop.views.common import (
+    FilterBar,
+    RecordTable,
+    selectable_label,
+    view_layout,
+)
+from netforensics.desktop.workers.task import BackgroundTask
 
 PAGE_SIZE = 500
 
@@ -45,6 +54,7 @@ class RunView(QWidget):
         title: str,
         subtitle: str,
         headers: list[str],
+        filter_fields: list[tuple[str, str, str]],
         evidence: EvidenceService,
         analysis: AnalysisService,
         parent: QWidget | None = None,
@@ -56,6 +66,10 @@ class RunView(QWidget):
         self._runs: dict[str, AnalysisRun] = {}
         self._offset = 0
         self._total = 0
+        self._records: dict[str, object] = {}
+        self._task: BackgroundTask | None = None
+        self._pending: int | None = None
+        self._pool = QThreadPool(self)
 
         root = view_layout(self, title, subtitle)
         selectors = QHBoxLayout()
@@ -67,6 +81,9 @@ class RunView(QWidget):
             selectors.addWidget(QLabel(text))
             selectors.addWidget(combo, 1)
         root.addLayout(selectors)
+        self.filters = FilterBar(filter_fields)
+        self.filters.applied.connect(lambda: self.show_page(0))
+        root.addWidget(self.filters)
 
         self.run_label = selectable_label()
         root.addWidget(self.run_label)
@@ -92,10 +109,15 @@ class RunView(QWidget):
 
     # -- provided by subclasses -------------------------------------------
 
-    def _count(self, run_id: str) -> int:
+    def _count(self, run_id: str, filters: RecordFilter) -> int:
+        """Runs on a worker thread."""
         raise NotImplementedError
 
-    def _rows(self, run_id: str, offset: int) -> list[tuple[str, list[str]]]:
+    def _fetch(self, run_id: str, filters: RecordFilter, offset: int) -> list:
+        """Runs on a worker thread."""
+        raise NotImplementedError
+
+    def _row(self, record: object) -> tuple[str, list[str]]:
         raise NotImplementedError
 
     def _details(self, run_id: str, key: str) -> list[str]:
@@ -149,39 +171,90 @@ class RunView(QWidget):
         return self._runs.get(self.run_combo.currentData())
 
     def _run_changed(self) -> None:
+        self.show_page(0)
+
+    @property
+    def busy(self) -> bool:
+        return self._task is not None
+
+    def show_page(self, offset: int) -> None:
+        if self.busy:
+            self._pending = offset
+            return
         run = self._run()
-        self._total = self._count(run.run_id) if run else 0
         if run is None:
-            text = (
+            self._records = {}
+            self._show([], 0, 0)
+            self.run_label.setText(
                 "Nothing to show. Analyze evidence in Evidence Manager."
                 if self._case
                 else "No active case. Create or select one in Cases."
             )
-        elif run.status is RunStatus.COMPLETED:
-            text = f"Complete analysis: {self._total:,} {self.noun}."
+            return
+        try:
+            filters = self.filters.value()
+        except NetForensicsError as exc:
+            self.run_label.setText(str(exc))
+            return
+
+        def load(_progress: object, _cancelled: object) -> tuple:
+            total = self._count(run.run_id, filters)
+            start = max(0, min(offset, total - 1))
+            return run, filters, self._fetch(run.run_id, filters, start), total, start
+
+        task = BackgroundTask(load)
+        task.signals.succeeded.connect(self._loaded)
+        task.signals.failed.connect(self._failed)
+        self._task = task
+        self.run_label.setText("Loading…")
+        self._pool.start(task)
+
+    def _next_request(self) -> bool:
+        self._task = None
+        if self._pending is None:
+            return False
+        offset, self._pending = self._pending, None
+        self.show_page(offset)
+        return True
+
+    def _loaded(self, result: object) -> None:
+        if self._next_request():
+            return  # the selection or filters changed meanwhile
+        run, filters, records, total, offset = result
+        rows = [self._row(record) for record in records]
+        self._records = {key: record for (key, _), record in zip(rows, records, strict=True)}
+        matching = "" if filters.empty else " matching the filters"
+        if run.status is RunStatus.COMPLETED:
+            text = f"Complete analysis: {total:,} {self.noun}{matching}."
         elif run.status is RunStatus.FAILED:
-            text = f"INCOMPLETE analysis ({self._total:,} {self.noun}): {run.error_message}"
+            text = f"INCOMPLETE analysis ({total:,} {self.noun}{matching}): {run.error_message}"
         else:
             text = "This analysis is still running or was interrupted; results are incomplete."
         self.run_label.setText(text)
-        self.show_page(0)
+        self._show(rows, total, offset)
 
-    def show_page(self, offset: int) -> None:
-        run = self._run()
-        self._offset = max(0, min(offset, self._total - 1))
-        rows = self._rows(run.run_id, self._offset) if run else []
+    def _failed(self, message: str) -> None:
+        if not self._next_request():
+            self.run_label.setText(message)
+
+    def _show(self, rows: list[tuple[str, list[str]]], total: int, offset: int) -> None:
+        self._offset, self._total = offset, total
         self.table.clearSelection()
         self.table.set_rows(rows)
-        self.previous_button.setEnabled(self._offset > 0)
-        self.next_button.setEnabled(self._offset + PAGE_SIZE < self._total)
+        self.previous_button.setEnabled(offset > 0)
+        self.next_button.setEnabled(offset + PAGE_SIZE < total)
         self.page_label.setText(
-            f"{self._offset + 1:,}-{self._offset + len(rows):,} of {self._total:,}" if rows else ""
+            f"{offset + 1:,}-{offset + len(rows):,} of {total:,}" if rows else ""
         )
 
     def _selection_changed(self) -> None:
         run = self._run()
         key = self.table.selected_key()
-        if run is None or key is None:
+        if run is None or key is None or key not in self._records:
             self.details_label.clear()
             return
         self.details_label.setText("\n".join(self._details(run.run_id, key)[:20]))
+
+    def shutdown(self) -> None:
+        self._pending = None
+        self._pool.waitForDone()

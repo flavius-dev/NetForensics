@@ -43,7 +43,8 @@ possible they are kept, never silently picked from.
 - 🗂️ **Case management** with evidence referenced in place, never copied or modified
 - 🔐 **SHA-256** at import, verified again before and after every analysis
 - 📜 **Hash-chained audit log**: tamper-evident
-- 📦 **Packet Explorer** built on TShark, with frame numbers
+- 📦 **Packet Explorer** built on TShark, with frame numbers, protocol layers and filters
+- 🔎 **DNS, HTTP and TLS views** with search and summaries
 - 🌐 **Connections** and DNS / HTTP / TLS records from Zeek
 - 🚩 **Five detection rules** (retries, port scans, unusual DNS, periodic connections, volume), each with its reason, limitations and evidence
 - 🧵 **Correlated timeline** with filters by time, address, protocol and type
@@ -102,7 +103,8 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\setup_dev.ps1 -Dat
 - [x] Zeek analysis
 - [x] Correlation and timeline
 - [x] Detection rules NET-001 … NET-005
-- [ ] **Dedicated DNS, HTTP and TLS views**, packet filtering ← *next*
+- [x] Dedicated DNS, HTTP and TLS views, packet and connection filters
+- [ ] **Navigation between findings, records and packets** ← *next*
 - [ ] HTML, JSON and PDF reports
 - [ ] Packaging and v0.1.0
 

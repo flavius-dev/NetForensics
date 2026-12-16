@@ -36,6 +36,7 @@ from netforensics.core.evidence.hashing import (
     never_cancelled,
     no_progress,
 )
+from netforensics.core.filters import RecordFilter
 from netforensics.core.models import (
     AnalysisRun,
     Connection,
@@ -107,25 +108,29 @@ class AnalysisService:
         with self._database.connection() as conn:
             return RunRepository(conn).list_for_evidence(evidence_id)
 
-    def packet_page(self, run_id: str, first_frame: int, limit: int) -> list[Packet]:
+    def packet_page(
+        self, run_id: str, filters: RecordFilter, offset: int, limit: int
+    ) -> list[Packet]:
         with self._database.connection() as conn:
-            return PacketRepository(conn).page(run_id, first_frame, limit)
+            return PacketRepository(conn).page(run_id, filters, offset, limit)
 
-    def packet_count(self, run_id: str) -> int:
+    def packet_count(self, run_id: str, filters: RecordFilter) -> int:
         with self._database.connection() as conn:
-            return PacketRepository(conn).last_frame(run_id)
+            return PacketRepository(conn).count(run_id, filters)
 
     def frame_events(self, run_id: str, frame_number: int) -> list[Event]:
         with self._database.connection() as conn:
             return EventRepository(conn).for_frame(run_id, frame_number)
 
-    def connection_page(self, run_id: str, offset: int, limit: int) -> list[Connection]:
+    def connection_page(
+        self, run_id: str, filters: RecordFilter, offset: int, limit: int
+    ) -> list[Connection]:
         with self._database.connection() as conn:
-            return ConnectionRepository(conn).page(run_id, offset, limit)
+            return ConnectionRepository(conn).page(run_id, filters, offset, limit)
 
-    def connection_count(self, run_id: str) -> int:
+    def connection_count(self, run_id: str, filters: RecordFilter) -> int:
         with self._database.connection() as conn:
-            return ConnectionRepository(conn).count(run_id)
+            return ConnectionRepository(conn).count(run_id, filters)
 
     def connection_events(self, connection_id: int) -> list[Event]:
         with self._database.connection() as conn:

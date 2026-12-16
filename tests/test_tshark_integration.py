@@ -12,6 +12,7 @@ from netforensics.core.cases import CaseService
 from netforensics.core.engines.tshark import find_tshark
 from netforensics.core.errors import ToolError
 from netforensics.core.evidence.service import EvidenceService
+from netforensics.core.filters import RecordFilter
 from netforensics.core.models import RunStatus
 from netforensics.storage.database import Database
 
@@ -53,7 +54,7 @@ def test_protocols_and_redaction(database: Database, tmp_path: Path) -> None:
 
     assert (result.status, result.packets) == (RunStatus.COMPLETED, 9), result.message
     (run,) = service.list_runs(_evidence_id(database))
-    packets = service.packet_page(run.run_id, 1, 100)
+    packets = service.packet_page(run.run_id, RecordFilter(), 0, 100)
     syn = packets[0]
     assert (syn.src_ip, syn.src_port, syn.dst_ip, syn.dst_port) == (
         cf.CLIENT,

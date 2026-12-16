@@ -2,13 +2,10 @@
 
 from __future__ import annotations
 
-import ipaddress
-import re
 from dataclasses import dataclass, replace
-from datetime import UTC, datetime
 
 from netforensics.core.correlation import latest_completed
-from netforensics.core.errors import ValidationError
+from netforensics.core.filters import parse_address
 from netforensics.storage.database import Database
 from netforensics.storage.repositories.correlation_repository import CorrelationRepository
 from netforensics.storage.repositories.event_repository import EventRepository
@@ -42,34 +39,6 @@ ENTRY_TYPES = (
     "zeek_notice",
 )
 
-_TIME = re.compile(r"(\d{4}-\d\d-\d\d(?:[ T]\d\d:\d\d(?::\d\d)?)?)(?:\.(\d{1,9}))?")
-
-
-def parse_utc(text: str) -> int | None:
-    """``YYYY-MM-DD[ HH:MM[:SS[.fraction]]]`` in UTC to nanoseconds; blank is None."""
-    text = text.strip()
-    if not text:
-        return None
-    error = ValidationError(f"Use UTC time as YYYY-MM-DD HH:MM:SS, not {text!r}.")
-    match = _TIME.fullmatch(text)
-    if not match:
-        raise error
-    try:
-        moment = datetime.fromisoformat(match[1]).replace(tzinfo=UTC)
-    except ValueError as exc:
-        raise error from exc
-    seconds = int((moment - datetime(1970, 1, 1, tzinfo=UTC)).total_seconds())
-    return seconds * 1_000_000_000 + int((match[2] or "").ljust(9, "0"))
-
-
-def _address(text: str | None) -> str | None:
-    if text is None or not text.strip():
-        return None
-    try:
-        return str(ipaddress.ip_address(text.strip()))
-    except ValueError as exc:
-        raise ValidationError(f"Not an IP address: {text.strip()!r}") from exc
-
 
 def _finding_lines(repository: FindingRepository, finding_id: str) -> list[str]:
     finding = repository.get(finding_id)
@@ -99,7 +68,11 @@ class TimelineService:
     def page(
         self, evidence_id: str, filters: TimelineFilter, offset: int, limit: int
     ) -> TimelinePage:
-        filters = replace(filters, src_ip=_address(filters.src_ip), dst_ip=_address(filters.dst_ip))
+        filters = replace(
+            filters,
+            src_ip=parse_address(filters.src_ip or ""),
+            dst_ip=parse_address(filters.dst_ip or ""),
+        )
         with self._database.connection() as conn:
             latest = latest_completed(RunRepository(conn).list_for_evidence(evidence_id))
             runs = {engine: run.run_id for engine, run in sorted(latest.items())}

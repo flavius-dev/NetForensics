@@ -23,6 +23,8 @@ versions follow Semantic Versioning.
   basic Packet Explorer; dashboard counts moved off the GUI thread.
 - Zeek analysis through WSL2: connections and protocol records, separate run
   history, Network Connections view.
+- DNS, HTTP and TLS analysis views; packet and connection filters; frame
+  protocol layers and certificate details.
 - Detection rules NET-001 … NET-005 with configurable thresholds, a Detection
   Findings view and findings on the timeline.
 - Correlation of TShark and Zeek results with stated confidence, and a filterable

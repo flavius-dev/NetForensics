@@ -11,7 +11,7 @@ Last updated: 2026-12-16
 | 4 | Zeek integration (WSL2 on Windows), log parsing, normalization | **Done** (awaiting owner review) |
 | 5 | Unified events, correlation, timeline, provenance | **Done** (awaiting owner review) |
 | 6 | Detection engine, NET-001 … NET-005 with positive/negative tests | **Done** (awaiting owner review) |
-| 7 | Analysis UI: packets, connections, DNS, HTTP, TLS, timeline, findings | Next |
+| 7 | Analysis UI: packets, connections, DNS, HTTP, TLS, timeline, findings | **In progress** (part 1 of 2 done) |
 | 8 | Reports: HTML, JSON, PDF, evidence manifest | Planned |
 | 9 | Quality, security review, packaging, v0.1.0 release | Planned |
 
@@ -78,6 +78,19 @@ timeline (100,001 rows) or filtering it about 0.3 s, a page far down 0.7 s.
 Measured with 200,380 synthetic packets (20,216 connections): detection 0.6 s;
 analysis, correlation and detection together 62 s.
 
+## Phase 7, part 1 — delivered
+
+- DNS, HTTP and TLS analysis views with search, filters and capture summaries.
+- Filters in Packet Explorer and Network Connections; their queries run off the
+  GUI thread.
+- Protocol layers of each frame, and certificate details on TLS sessions
+  (migration 0005). Analyses made earlier must be run again to have them.
+
+Measured with 201,000 synthetic packets: protocol views open in 0.2–0.4 s,
+filtered packet lists in about 0.2 s.
+
+Part 2: navigation between findings, rows, connections and packets.
+
 ## Fixed after Phase 1
 
 - Windows dark mode no longer leaks into Fusion widgets (explicit light `QPalette`).
@@ -90,7 +103,9 @@ analysis, correlation and detection together 62 s.
 - Only capture headers are validated at import; record-level damage appears as a failed analysis.
 - Analysis is slow and storage heavy for large captures (see Phase 3 measurements).
 - A run interrupted by a crash stays `running`, with its partial rows.
-- Packet Explorer has no filtering or search yet (Phase 7).
+- Packet Explorer filters do not search the Info text.
+- Certificates are listed on their own rows too, without addresses, so an IP
+  filter hides them.
 - Moved or renamed originals cannot be relinked.
 - The active case is not remembered between application starts.
 - Case operations and list refreshes run on the GUI thread (small queries).

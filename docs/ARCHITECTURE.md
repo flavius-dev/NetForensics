@@ -63,7 +63,7 @@ SQLite, one file: `<data_dir>/netforensics.db`.
   transaction together with `PRAGMA user_version`. A database newer than the
   application is refused.
 
-### Schema (migration 0001; 0002 adds indexes, 0003 adds `correlations`, 0004 extends findings)
+### Schema (migration 0001; 0002 adds indexes, 0003 adds `correlations`, 0004 extends findings, 0005 adds frame layers)
 
 | Table | Purpose |
 |---|---|
@@ -213,3 +213,12 @@ DNS records; `service.py` feeds them from the latest completed runs and stores
 the findings. Thresholds are in `config/detection.py`. A finding refers to the
 run it was derived from, so findings of superseded runs are not shown. Details:
 [DETECTION_RULES.md](DETECTION_RULES.md).
+
+## Analysis views
+
+`core/filters.py` validates what the analyst types; repositories turn it into
+parameterized conditions. `core/protocols.py` builds the DNS, HTTP and TLS rows
+with the timeline's merge rule; where both engines report a field, the frame's
+value wins. A TLS session shows the first certificate of its chain, matched by
+fingerprint. Summaries cover the whole capture and use one engine each (Zeek,
+else TShark), so nothing is counted twice; filters do not change them.

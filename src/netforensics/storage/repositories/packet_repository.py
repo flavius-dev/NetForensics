@@ -7,11 +7,30 @@ from collections.abc import Sequence
 from dataclasses import fields
 from operator import attrgetter
 
+from netforensics.core.filters import RecordFilter
 from netforensics.core.models import Packet
+from netforensics.storage.repositories.filtering import like_pattern, where
 
 _NAMES = tuple(f.name for f in fields(Packet))
 _COLUMNS = ", ".join(_NAMES)
 _VALUES = attrgetter(*_NAMES)
+
+
+def _conditions(filters: RecordFilter) -> tuple[str, list[object]]:
+    sql, values = where(
+        (
+            (filters.ip, "(+src_ip = ? OR +dst_ip = ?)"),
+            (filters.port, "(src_port = ? OR dst_port = ?)"),
+            (filters.frame, "frame_number = ?"),
+            (filters.start_ns, "+ts_ns >= ?"),
+            (filters.end_ns, "+ts_ns <= ?"),
+        )
+    )
+    if filters.protocol is not None:
+        # "tcp" must also find a frame whose Protocol column says HTTP.
+        sql += " AND (upper(protocol) = upper(?) OR ':' || protocols || ':' LIKE ? ESCAPE '\\')"
+        values += [filters.protocol, like_pattern(f":{filters.protocol.lower()}:")]
+    return sql, values
 
 
 class PacketRepository:
@@ -25,13 +44,28 @@ class PacketRepository:
             ((run_id, evidence_id, *_VALUES(packet)) for packet in packets),
         )
 
-    def page(self, run_id: str, first_frame: int, limit: int) -> list[Packet]:
-        sql = (
-            f"SELECT {_COLUMNS} FROM packets WHERE run_id = ? AND frame_number >= ? "  # noqa: S608
-            "ORDER BY frame_number LIMIT ?"
+    def page(self, run_id: str, filters: RecordFilter, offset: int, limit: int) -> list[Packet]:
+        if filters.empty:
+            # Frames are stored from 1 without gaps, so the offset is a frame number.
+            sql, values, offset = " AND frame_number > ?", [offset], 0
+        else:
+            sql, values = _conditions(filters)
+        rows = self._conn.execute(
+            f"SELECT {_COLUMNS} FROM packets WHERE run_id = ?{sql} "  # noqa: S608
+            "ORDER BY frame_number LIMIT ? OFFSET ?",
+            (run_id, *values, limit, offset),
         )
-        rows = self._conn.execute(sql, (run_id, first_frame, limit))
         return [Packet(**dict(row)) for row in rows]
+
+    def count(self, run_id: str, filters: RecordFilter) -> int:
+        if filters.empty:
+            return self.last_frame(run_id)
+        sql, values = _conditions(filters)
+        row = self._conn.execute(
+            f"SELECT COUNT(*) FROM packets WHERE run_id = ?{sql}",  # noqa: S608
+            (run_id, *values),
+        ).fetchone()
+        return int(row[0])
 
     def last_frame(self, run_id: str) -> int:
         """Highest stored frame; frames are stored from 1 without gaps."""

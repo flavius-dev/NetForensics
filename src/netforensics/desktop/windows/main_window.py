@@ -24,6 +24,7 @@ from netforensics.core.detection.service import DetectionService
 from netforensics.core.engines.zeek import locate_zeek
 from netforensics.core.evidence.service import EvidenceService
 from netforensics.core.models import Case
+from netforensics.core.protocols import ProtocolService
 from netforensics.core.timeline import TimelineService
 from netforensics.desktop.views.audit_view import AuditView
 from netforensics.desktop.views.cases_view import CasesView
@@ -33,6 +34,7 @@ from netforensics.desktop.views.evidence_view import EvidenceView
 from netforensics.desktop.views.findings_view import FindingsView
 from netforensics.desktop.views.packets_view import PacketsView
 from netforensics.desktop.views.planned_view import PlannedView
+from netforensics.desktop.views.protocol_view import ProtocolView
 from netforensics.desktop.views.timeline_view import TimelineView
 from netforensics.desktop.windows.geometry import initial_window_geometry
 from netforensics.storage.repositories.stats_repository import DashboardStats, StatsRepository
@@ -122,7 +124,12 @@ class MainWindow(QMainWindow):
         self.findings_view = FindingsView(evidence, detection)
         self.packets_view = PacketsView(evidence, analysis)
         self.connections_view = ConnectionsView(evidence, analysis)
-        self.timeline_view = TimelineView(evidence, TimelineService(context.database))
+        timeline = TimelineService(context.database)
+        self.timeline_view = TimelineView(evidence, timeline)
+        protocols = ProtocolService(context.database)
+        self.protocol_views = {
+            key: ProtocolView(key, evidence, protocols, timeline) for key in ("dns", "http", "tls")
+        }
         self.audit_view = AuditView(AuditService(context.database))
         views: dict[str, QWidget] = {
             "dashboard": self.dashboard,
@@ -132,6 +139,7 @@ class MainWindow(QMainWindow):
             "connections": self.connections_view,
             "timeline": self.timeline_view,
             "findings": self.findings_view,
+            **self.protocol_views,
             "audit": self.audit_view,
         }
         for section in SECTIONS:
@@ -171,6 +179,8 @@ class MainWindow(QMainWindow):
         self.connections_view.set_case(case)
         self.timeline_view.set_case(case)
         self.findings_view.set_case(case)
+        for view in self.protocol_views.values():
+            view.set_case(case)
         self.dashboard.set_active_case(case.name if case else None)
 
     def closeEvent(self, event: QCloseEvent) -> None:
@@ -179,6 +189,10 @@ class MainWindow(QMainWindow):
         self.dashboard.shutdown()
         self.timeline_view.shutdown()
         self.findings_view.shutdown()
+        self.packets_view.shutdown()
+        self.connections_view.shutdown()
+        for view in self.protocol_views.values():
+            view.shutdown()
         super().closeEvent(event)
 
     def _load_dashboard_stats(self) -> DashboardStats:

@@ -11,7 +11,9 @@ from netforensics.core.analysis import AnalysisService
 from netforensics.core.cases import CaseService
 from netforensics.core.detection.service import DetectionService
 from netforensics.core.evidence.service import EvidenceService
+from netforensics.core.filters import RecordFilter
 from netforensics.core.models import RunStatus
+from netforensics.core.protocols import ProtocolService
 from netforensics.core.timeline import TimelineService
 from netforensics.storage.database import Database
 from netforensics.storage.repositories.timeline_repository import TimelineFilter
@@ -64,3 +66,26 @@ def test_real_engines_report_a_port_scan(database: Database, tmp_path: Path) -> 
     records = service.supporting(finding.finding_id, 100)
     assert [r.frames for r in records] == [(frame,) for frame in range(1, 26)]
     assert {r.frames_note for r in records} == {"matched by endpoints and time"}
+
+
+def test_real_engines_fill_the_protocol_views(database: Database, tmp_path: Path) -> None:
+    case = CaseService(database).create("case")
+    capture = tmp_path / "a.pcap"
+    capture.write_bytes(traffic())
+    item = EvidenceService(database).import_evidence(case.case_id, capture)
+    analysis = AnalysisService(database, tmp_path / "temp")
+    analysis.analyze_and_correlate(item.evidence_id)
+    service = ProtocolService(database)
+
+    rows = {
+        name: service.page(item.evidence_id, name, RecordFilter(), 0, 50).rows
+        for name in ("dns", "http", "tls")
+    }
+
+    for name, found in rows.items():
+        assert any(row.seen_by == "TShark + Zeek" for row in found), name
+    request = next(r for r in rows["http"] if r.cells[0] == "POST" or r.cells[0] == "GET")
+    assert request.cells[1] == "example.test" and request.cells[3], request.cells
+    run = next(r for r in analysis.list_runs(item.evidence_id) if r.engine == "tshark")
+    web = analysis.packet_page(run.run_id, RecordFilter(protocol="tcp", port=80), 0, 50)
+    assert web and all(":tcp" in p.protocols for p in web)

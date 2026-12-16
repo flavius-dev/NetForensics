@@ -130,6 +130,7 @@ def parse_line(line: str) -> tuple[Packet, list[Event]] | None:
         frame_length=_integer(_at(layers, "frame_len")),
         tcp_flags=_at(layers, "tcp_flags", -1),
         info=None if info is None else clean_text(redact_info(info, protocol, is_http)),
+        protocols=clean_text(_at(layers, "frame_protocols") or "") or None,
     )
     return packet, _events(packet, layers)
 

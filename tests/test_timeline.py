@@ -14,7 +14,8 @@ from netforensics.core.engines.tshark import TShark
 from netforensics.core.engines.zeek import Zeek
 from netforensics.core.errors import OperationCancelled, ValidationError
 from netforensics.core.evidence.service import EvidenceService
-from netforensics.core.timeline import TimelineService, parse_utc
+from netforensics.core.filters import parse_utc
+from netforensics.core.timeline import TimelineService
 from netforensics.storage.database import Database
 from netforensics.storage.repositories.timeline_repository import TimelineFilter
 

@@ -156,6 +156,7 @@ def _ssl(record: Record) -> tuple[str, dict[str, Any]]:
         "cipher": _text(record, "cipher"),
         "established": record.get("established"),
         "resumed": record.get("resumed"),
+        "cert_fingerprints": _texts(record, "cert_chain_fps"),
     }
     return f"TLS {details['version'] or ''} {details['server_name'] or ''}", details
 

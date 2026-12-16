@@ -13,6 +13,7 @@ from netforensics.core.cases import CaseService
 from netforensics.core.engines.zeek import locate_zeek
 from netforensics.core.errors import ToolError
 from netforensics.core.evidence.service import EvidenceService
+from netforensics.core.filters import RecordFilter
 from netforensics.core.models import RunStatus
 from netforensics.storage.database import Database
 
@@ -59,7 +60,7 @@ def test_connections_and_records(database: Database, tmp_path: Path) -> None:
     assert result.status is RunStatus.COMPLETED, result.message
     (run,) = service.list_runs(item.evidence_id)
     assert json.loads(run.tool_versions_json)["zeek"].startswith("9.")
-    connections = service.connection_page(run.run_id, 0, 50)
+    connections = service.connection_page(run.run_id, RecordFilter(), 0, 50)
     assert sorted(c.dst_port or 0 for c in connections) == [0, 53, 80, 443]
     found = {
         e.event_type: e for c in connections for e in service.connection_events(c.connection_id)
@@ -77,7 +78,7 @@ def test_pcapng_is_accepted_and_ids_are_reproducible(database: Database, tmp_pat
     second = service.analyze_zeek(item.evidence_id)
     assert (first.status, second.status) == (RunStatus.COMPLETED,) * 2, first.message
     uids = [
-        sorted(c.zeek_uid for c in service.connection_page(run.run_id, 0, 50))
+        sorted(c.zeek_uid for c in service.connection_page(run.run_id, RecordFilter(), 0, 50))
         for run in service.list_runs(item.evidence_id)
     ]
     assert len(uids[0]) == 4 and uids[0] == uids[1]

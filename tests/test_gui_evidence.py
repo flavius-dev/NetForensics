@@ -129,6 +129,7 @@ def test_analyze_and_browse_packets(qtbot, window: MainWindow, tmp_path: Path) -
 
     _show(window, "packets")
     packets = window.packets_view
+    qtbot.waitUntil(lambda: _idle(packets))
     assert packets.table.rowCount() == 3
     assert "INCOMPLETE" in packets.run_label.text()
     assert not packets.next_button.isEnabled()
@@ -136,11 +137,29 @@ def test_analyze_and_browse_packets(qtbot, window: MainWindow, tmp_path: Path) -
     assert "Frame 2" in packets.details_label.text()
 
     assert "Zeek analysis complete: 2 connections" in evidence.status_label.text()
+    packets.filters.edits["frame"].setText("2")
+    packets.show_page(0)
+    qtbot.waitUntil(lambda: _idle(packets))
+    assert packets.table.rowCount() == 1
+    assert "matching the filters" in packets.run_label.text()
+    packets.filters.edits["ip"].setText("nonsense")
+    packets.show_page(0)
+    assert "Not an IP address" in packets.run_label.text()
+
     _show(window, "connections")
     connections = window.connections_view
+    qtbot.waitUntil(lambda: _idle(connections))
     assert connections.table.rowCount() == 2
     connections.table.selectRow(0)
     assert "dns_transaction" in connections.details_label.text()
+
+    _show(window, "dns")
+    dns = window.protocol_views["dns"]
+    qtbot.waitUntil(lambda: _idle(dns))
+    assert dns.table.rowCount() == 1
+    assert "Most queried names" in dns.summary_label.text()
+    dns.table.selectRow(0)
+    assert dns.details_label.text()
 
     _show(window, "timeline")
     timeline = window.timeline_view

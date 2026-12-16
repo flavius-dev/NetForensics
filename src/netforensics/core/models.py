@@ -125,6 +125,8 @@ class Packet:
     frame_length: int | None = None
     tcp_flags: str | None = None
     info: str | None = None
+    protocols: str | None = None
+    """Layer stack as TShark names it, e.g. ``eth:ethertype:ip:tcp:http``."""
 
 
 @dataclass(frozen=True, slots=True)

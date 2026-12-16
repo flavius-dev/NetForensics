@@ -43,6 +43,9 @@ def test_main_window_sections(qtbot, isolated_env: dict[str, str]) -> None:
         "connections",
         "timeline",
         "findings",
+        "dns",
+        "http",
+        "tls",
         "audit",
     }
 

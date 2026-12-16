@@ -17,6 +17,7 @@ from netforensics.core.engines.zeek import Zeek
 from netforensics.core.engines.zeek_parser import parse_connection, parse_events, read_log
 from netforensics.core.errors import OperationCancelled, ToolError
 from netforensics.core.evidence.service import EvidenceService
+from netforensics.core.filters import RecordFilter
 from netforensics.core.models import Evidence, RunStatus
 from netforensics.storage.database import Database
 from netforensics.storage.repositories.stats_repository import StatsRepository
@@ -59,7 +60,7 @@ def test_completed_zeek_run(database: Database, tmp_path: Path, item: Evidence) 
     (run,) = analysis.list_runs(item.evidence_id)
     assert run.engine == "zeek" and run.sha256_after == item.sha256_at_import
     assert json.loads(run.tool_versions_json)["zeek"] == "9.0.2"
-    udp, icmp = analysis.connection_page(run.run_id, 0, 10)
+    udp, icmp = analysis.connection_page(run.run_id, RecordFilter(), 0, 10)
     assert (udp.ts_start_ns, udp.dst_port, udp.service) == (1700000000000001000, 53, "dns")
     assert (udp.duration_s, udp.orig_bytes) == (0.5, 30)
     assert (icmp.src_port, icmp.dst_port) == (None, None)

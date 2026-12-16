@@ -6,6 +6,7 @@ from PySide6.QtWidgets import QWidget
 
 from netforensics.core.analysis import AnalysisService
 from netforensics.core.evidence.service import EvidenceService
+from netforensics.core.filters import RecordFilter
 from netforensics.core.models import Connection
 from netforensics.desktop.views.run_view import PAGE_SIZE, RunView, endpoint_text, time_text
 
@@ -40,41 +41,42 @@ class ConnectionsView(RunView):
                 "Bytes out",
                 "Bytes in",
             ],
+            [
+                ("ip", "IP", "either side"),
+                ("port", "Port", "either side"),
+                ("protocol", "Protocol", "tcp, udp"),
+                ("service", "Service", "http, dns"),
+                ("state", "State", "SF, S0, REJ"),
+                ("start", "From", "YYYY-MM-DD HH:MM:SS"),
+                ("end", "To", "YYYY-MM-DD HH:MM:SS"),
+            ],
             evidence,
             analysis,
             parent,
         )
-        self._connections: dict[str, Connection] = {}
         self.refresh()
 
-    def _count(self, run_id: str) -> int:
-        return self._analysis.connection_count(run_id)
+    def _count(self, run_id: str, filters: RecordFilter) -> int:
+        return self._analysis.connection_count(run_id, filters)
 
-    def _rows(self, run_id: str, offset: int) -> list[tuple[str, list[str]]]:
-        items = self._analysis.connection_page(run_id, offset, PAGE_SIZE)
-        self._connections = {str(c.connection_id): c for c in items}
-        return [
-            (
-                str(c.connection_id),
-                [
-                    time_text(c.ts_start_ns),
-                    "" if c.duration_s is None else f"{c.duration_s:.6f}",
-                    endpoint_text(c.src_ip, c.src_port),
-                    endpoint_text(c.dst_ip, c.dst_port),
-                    c.protocol or "",
-                    c.service or "",
-                    c.conn_state or "",
-                    _number(c.orig_bytes),
-                    _number(c.resp_bytes),
-                ],
-            )
-            for c in items
+    def _fetch(self, run_id: str, filters: RecordFilter, offset: int) -> list[Connection]:
+        return self._analysis.connection_page(run_id, filters, offset, PAGE_SIZE)
+
+    def _row(self, c: Connection) -> tuple[str, list[str]]:
+        return str(c.connection_id), [
+            time_text(c.ts_start_ns),
+            "" if c.duration_s is None else f"{c.duration_s:.6f}",
+            endpoint_text(c.src_ip, c.src_port),
+            endpoint_text(c.dst_ip, c.dst_port),
+            c.protocol or "",
+            c.service or "",
+            c.conn_state or "",
+            _number(c.orig_bytes),
+            _number(c.resp_bytes),
         ]
 
     def _details(self, run_id: str, key: str) -> list[str]:
-        item = self._connections.get(key)
-        if item is None:
-            return []
+        item = self._records[key]
         lines = [
             f"Zeek UID {item.zeek_uid}  ·  packets out {_number(item.orig_packets)}, "
             f"in {_number(item.resp_packets)}"

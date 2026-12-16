@@ -15,6 +15,7 @@ from netforensics.core.cases import CaseService
 from netforensics.core.engines.tshark import TShark
 from netforensics.core.errors import ToolError, ValidationError
 from netforensics.core.evidence.service import EvidenceService
+from netforensics.core.filters import RecordFilter
 from netforensics.core.models import CaseStatus, Evidence, RunStatus, VerificationStatus
 from netforensics.storage.database import Database
 from netforensics.storage.repositories.stats_repository import StatsRepository
@@ -58,8 +59,11 @@ def test_completed_run(database: Database, tmp_path: Path, item: Evidence) -> No
     stored = EvidenceService(database).list_for_case(item.case_id)[0]
     assert stored.last_verification_status is VerificationStatus.MATCH
     assert "<evidence>" in json.loads(run.config_json)["arguments"]
-    assert [p.frame_number for p in analysis.packet_page(run.run_id, 2, 10)] == [2, 3]
-    assert analysis.packet_count(run.run_id) == 3
+    assert [p.frame_number for p in analysis.packet_page(run.run_id, RecordFilter(), 1, 10)] == [
+        2,
+        3,
+    ]
+    assert analysis.packet_count(run.run_id, RecordFilter()) == 3
     actions = [e.action for e in AuditService(database).recent()]
     assert actions[:2] == ["analysis.completed", "analysis.started"]
     assert AuditService(database).verify().ok
