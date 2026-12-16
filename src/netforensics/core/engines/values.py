@@ -3,12 +3,15 @@
 from __future__ import annotations
 
 import re
+from decimal import Decimal
 
 from netforensics.core.errors import ToolError
 
 MAX_TEXT = 2000
 _CONTROL = re.compile(r"[\x00-\x1f\x7f-\x9f\ud800-\udfff]")
-_EPOCH = re.compile(r"(\d{1,10})(?:\.(\d{1,9}))?")
+# Zeek writes times as JSON numbers: a time soon after 1970 can carry more than
+# nine decimals or an exponent.
+_EPOCH = re.compile(r"\d{1,10}(?:\.\d{1,18})?(?:[eE]-?\d{1,2})?")
 
 
 def clean_text(text: str) -> str:
@@ -19,9 +22,9 @@ def clean_text(text: str) -> str:
 
 
 def epoch_to_ns(text: str) -> int:
-    """Convert decimal epoch seconds to nanoseconds without floating point."""
-    match = _EPOCH.fullmatch(text)
-    if not match:
-        raise ToolError(f"Unexpected timestamp in engine output: {clean_text(text)!r}")
-    seconds, fraction = match[1], (match[2] or "").ljust(9, "0")
-    return int(seconds) * 1_000_000_000 + int(fraction)
+    """Convert decimal epoch seconds to the nearest nanosecond without floating point."""
+    if _EPOCH.fullmatch(text):
+        nanoseconds = int(Decimal(text).scaleb(9).to_integral_value())
+        if nanoseconds < 2**63:
+            return nanoseconds
+    raise ToolError(f"Unexpected timestamp in engine output: {clean_text(text)!r}")

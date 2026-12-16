@@ -54,6 +54,9 @@ failure was reported, but that run had no connections or protocol events from
 Zeek. A trial with the extra decimals rounded away gave no findings for this
 capture.
 
+Fixed after this run: such times are now rounded to the nearest nanosecond, and
+the original text is kept. The table above is the run made before the fix.
+
 ## Limits
 
 - The captures are small and date from 2013 to 2017, before encrypted DNS was

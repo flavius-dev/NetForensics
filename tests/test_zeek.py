@@ -154,6 +154,16 @@ def test_missing_fields_and_logs(tmp_path: Path) -> None:
         parse_connection({"uid": "C1"})
 
 
+def test_times_near_1970_keep_their_original_text(tmp_path: Path) -> None:
+    (tmp_path / "ssl.log").write_text(
+        '{"ts":77.99504400000001,"uid":"a"}\n{"ts":5e-06,"uid":"b"}\n', encoding="utf-8"
+    )
+    long, short = parse_events(tmp_path, lambda uid: None)
+
+    assert (long.ts_ns, long.ts_original) == (77_995_044_000, "77.99504400000001")
+    assert (short.ts_ns, short.ts_original) == (5_000, "5e-06")
+
+
 def test_certificate_and_notice_records(tmp_path: Path) -> None:
     (tmp_path / "x509.log").write_text(
         '{"ts":1.0,"certificate.subject":"CN=a.test","san.dns":["a.test"]}\n', encoding="utf-8"

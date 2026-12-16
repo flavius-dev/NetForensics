@@ -176,8 +176,8 @@ each takes 6.5 s to lay out as PDF and pauses the window for about 4 s.
 - README: design decisions and limits.
 - Evaluation on nine public captures: see [EVALUATION.md](EVALUATION.md). NET-002 fired
   on all three port scans; NET-003 fired on two of three normal DNS captures.
-- Known issue: a Zeek timestamp with more than nine decimals fails the Zeek analysis
-  (seen on a capture whose times start near 1970).
+- Fixed: a Zeek timestamp with more than nine decimals failed the whole Zeek analysis
+  (found by the evaluation on a capture whose times start near 1970).
 
 ## Fixed after Phase 1
 
