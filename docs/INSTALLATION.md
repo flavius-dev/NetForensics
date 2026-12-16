@@ -4,13 +4,13 @@ NetForensics is pre-alpha. Only a development installation exists.
 
 ## Requirements
 
-| Component | Version | Needed from |
+| Component | Version | Used for |
 |---|---|---|
-| Windows 11 (64-bit) or Linux | — | Phase 1 |
-| Python | 3.11+ (developed on 3.13) | Phase 1 |
-| PySide6-Essentials | 6.8+ (installed automatically) | Phase 1 |
-| Wireshark / TShark | 5.x tested; 4.x accepted but untested | Phase 3 |
-| WSL2 + Linux distribution + Zeek | Zeek 9.x tested on Ubuntu 24.04; 6.0 or newer accepted | Phase 4 |
+| Windows 11 (64-bit) | — | The tested platform; Linux is untested |
+| Python | 3.11+ (developed on 3.13) | Running from source |
+| PySide6-Essentials | 6.8+ (installed automatically) | User interface and PDF |
+| Wireshark / TShark | 5.x tested; 4.x accepted but untested | Packet analysis |
+| WSL2 + Linux distribution + Zeek | Zeek 9.x tested on Ubuntu 24.04; 6.0 or newer accepted | Connections and records (optional) |
 
 TShark and Zeek are **external** dependencies and are not bundled.
 Npcap is **not** required: NetForensics analyzes files, it does not capture traffic.
@@ -37,7 +37,7 @@ Start the application:
 ## Data locations
 
 - Settings: `%APPDATA%\NetForensics\settings.json`
-- Data (database, logs, temp, cases): the configured `data_dir`
+- Data (database, logs, temp, reports): the configured `data_dir`
 
 Example `settings.json`:
 
@@ -71,3 +71,15 @@ Change them with `"zeek_distro"` and `"zeek_path"`.
 
 Detection thresholds can be changed with `"detection"`; see
 [DETECTION_RULES.md](DETECTION_RULES.md).
+
+## Troubleshooting
+
+| Message | What to check |
+|---|---|
+| TShark was not found | Install Wireshark, or set `tshark_path` |
+| WSL is not installed / Zeek cannot be run | `wsl -l -v`, then `wsl -d Ubuntu-24.04 /opt/zeek/bin/zeek --version` |
+| NetForensics is already running with this data folder | Close the other window |
+| Database schema version is newer | Use the newer application that wrote it |
+
+Back up `netforensics.db` before moving to a new version: the database is
+upgraded in place and older versions then refuse it.

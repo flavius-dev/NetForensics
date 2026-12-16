@@ -2,6 +2,8 @@ from __future__ import annotations
 
 import hashlib
 import json
+import sys
+import time
 from pathlib import Path
 
 import pytest
@@ -9,8 +11,9 @@ from PySide6.QtCore import Qt
 
 from netforensics.core.cases import CaseService
 from netforensics.core.detection.service import DetectionService
-from netforensics.core.errors import OperationCancelled, ValidationError
+from netforensics.core.errors import NetForensicsError, OperationCancelled, ValidationError
 from netforensics.core.evidence.service import EvidenceService
+from netforensics.desktop.pdf_process import PdfProcessRenderer
 from netforensics.desktop.pdf_report import build_document, render_pdf
 from netforensics.desktop.views.reports_view import ReportsView
 from netforensics.reporting.service import ReportService
@@ -22,7 +25,8 @@ def prepared(database: Database, tmp_path: Path, qtbot) -> tuple[ReportsView, st
     evidence_id = analyzed(database, tmp_path)
     DetectionService(database).run(evidence_id)
     [case] = CaseService(database).list_all()
-    reports = ReportService(database, tmp_path / "reports", render_pdf)
+    renderer = PdfProcessRenderer(tmp_path / "temp")
+    reports = ReportService(database, tmp_path / "reports", renderer)
     view = ReportsView(EvidenceService(database), reports)
     qtbot.addWidget(view)
     view.set_case(case)
@@ -97,3 +101,34 @@ def test_long_values_stay_on_the_page(qtbot) -> None:
     document = build_document(page, 700, 500)
 
     assert document.size().width() <= 700
+
+
+SLOW = [sys.executable, "-c", "import time; print('1 9', flush=True); time.sleep(60)"]
+
+
+@pytest.mark.parametrize("cancel", [True, False])
+def test_pdf_process_is_stopped(tmp_path: Path, cancel: bool) -> None:
+    renderer = PdfProcessRenderer(tmp_path / "temp", SLOW, timeout_s=60 if cancel else 1)
+    seen: list[tuple[int, int]] = []
+    expected = OperationCancelled if cancel else NetForensicsError
+    started = time.monotonic()
+
+    with pytest.raises(expected):
+        renderer(
+            "<p>x</p>",
+            tmp_path / "a.pdf",
+            "f",
+            lambda done, total: seen.append((done, total)),
+            lambda: cancel and bool(seen),
+        )
+
+    assert seen == [(1, 9)] and time.monotonic() - started < 30
+    assert list((tmp_path / "temp").iterdir()) == []
+
+
+def test_pdf_process_failure_is_reported(tmp_path: Path) -> None:
+    failing = [sys.executable, "-c", "raise SystemExit('no printer')"]
+    renderer = PdfProcessRenderer(tmp_path / "temp", failing)
+
+    with pytest.raises(NetForensicsError, match="no printer"):
+        renderer("<p>x</p>", tmp_path / "a.pdf", "f", lambda *a: None, lambda: False)

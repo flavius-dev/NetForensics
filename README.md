@@ -73,6 +73,7 @@ flowchart LR
     C --> R["Detection rules<br/>indicators, not verdicts"]
     R --> DB[("SQLite<br/>metadata only")]
     DB --> UI["Findings · Timeline · Packets · Connections"]
+    DB --> REP["Reports<br/>HTML · JSON · PDF"]
 ```
 
 The engine has no GUI dependency, and no packet payload is written to the
@@ -87,6 +88,7 @@ database. Details: [Architecture](docs/ARCHITECTURE.md).
 | Both analyses + correlation | 63 s |
 | Open or filter a 100,001-row timeline | ~0.3 s |
 | Database size / peak application memory | 208 MB / 270 MB |
+| HTML, JSON and PDF report | ~10 s |
 
 ## 🚀 Quick start (Windows 11)
 
@@ -99,6 +101,10 @@ From the cloned repository folder:
 powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\setup_dev.ps1 -DataDir "D:\NetForensicsData"
 .\.venv\Scripts\python.exe -m netforensics
 ```
+
+**Try it:** create the demo capture with
+`.\.venv\Scripts\python.exe scripts\make_demo.py demo.pcap` and follow the
+[user guide](docs/USER_GUIDE.md).
 
 ## 🗺️ Roadmap
 
@@ -123,10 +129,11 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\setup_dev.ps1 -Dat
 > [!IMPORTANT]
 > NetForensics is pre-alpha. It is **not** a certified forensic tool and makes no
 > claim of legal admissibility. Detection thresholds are
-> unvalidated heuristics, and reporting is not implemented yet.
+> unvalidated heuristics.
 
 ## 📚 Documentation
 
+[User guide](docs/USER_GUIDE.md) ·
 [Architecture](docs/ARCHITECTURE.md) ·
 [Detection rules](docs/DETECTION_RULES.md) ·
 [Roadmap](docs/ROADMAP.md) ·

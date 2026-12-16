@@ -14,6 +14,7 @@ from netforensics.app.bootstrap import bootstrap
 from netforensics.app.instance import lock_data_dir
 from netforensics.config.settings import ConfigError, load_settings
 from netforensics.core.recovery import recover
+from netforensics.desktop.pdf_process import RENDER_OPTION, run_renderer
 from netforensics.logging_setup import LOGGER_NAME
 from netforensics.storage.database import DatabaseError
 
@@ -22,6 +23,9 @@ logger = logging.getLogger(LOGGER_NAME)
 
 def main(argv: list[str] | None = None) -> int:
     argv = sys.argv if argv is None else argv
+    if argv[1:2] == [RENDER_OPTION]:
+        # The PDF child process: no window, no lock, no database.
+        return run_renderer(argv[2:])
     app = create_qt_application(argv)
 
     try:

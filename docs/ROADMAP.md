@@ -13,7 +13,7 @@ Last updated: 2026-12-16
 | 6 | Detection engine, NET-001 … NET-005 with positive/negative tests | **Done** (awaiting owner review) |
 | 7 | Analysis UI: packets, connections, DNS, HTTP, TLS, timeline, findings | **Done** (awaiting owner review) |
 | 8 | Reports: HTML, JSON, PDF, evidence manifest | **Done** (awaiting owner review) |
-| 9 | Quality, security review, packaging, v0.1.0 release | **In progress** (part 1 of 3 done) |
+| 9 | Quality, security review, packaging, v0.1.0 release | **In progress** (part 2 of 3 done) |
 
 ## Phase 1 — delivered
 
@@ -130,6 +130,13 @@ each takes 6.5 s to lay out as PDF and pauses the window for about 4 s.
 - Tests with damaged traffic through TShark and Zeek, and an upgrade from an
   older database schema. `pip-audit`: no known vulnerabilities.
 
+## Phase 9, part 2 — delivered (performance, demo, documentation)
+
+- PDF layout runs in a child process. With 100 findings of 50 records the window
+  now pauses 6 ms instead of 4.2 s, and the report can be cancelled.
+- A generated demo capture (`scripts/make_demo.py`) and a user guide.
+- Documentation and screenshots brought up to date.
+
 ## Fixed after Phase 1
 
 - Windows dark mode no longer leaks into Fusion widgets (explicit light `QPalette`).
@@ -150,8 +157,6 @@ each takes 6.5 s to lay out as PDF and pauses the window for about 4 s.
 - Certificates are listed on their own rows too, without addresses, so an IP
   filter hides them.
 - Moved or renamed originals cannot be relinked.
-- PDF layout cannot be cancelled midway and can pause the window when a report
-  has very many findings.
 - Reports are not signed; the manifest and audit log only make changes
   detectable.
 - The active case is not remembered between application starts.

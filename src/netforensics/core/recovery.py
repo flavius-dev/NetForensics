@@ -21,7 +21,7 @@ from netforensics.storage.repositories.audit_repository import AuditRepository
 logger = logging.getLogger(LOGGER_NAME)
 
 INTERRUPTED = "Interrupted: the application closed before the analysis finished."
-_WORK_FOLDER = re.compile(r"(tshark|zeek)-\w+")
+_WORK_FOLDER = re.compile(r"(tshark|zeek|report)-\w+")
 _PARTIAL_REPORT = re.compile(r"\.partial-[0-9a-f]{32}")
 
 

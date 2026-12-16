@@ -1,6 +1,6 @@
 # Architecture
 
-Status: describes what exists after **Phase 6**. Planned parts are marked as such.
+Status: describes what is implemented.
 
 ## Layers
 
@@ -11,9 +11,8 @@ config/   (settings)            -> no Qt, no DB
 storage/  (SQLite, migrations,  -> no Qt
            repositories)
 core/     (forensic engine)     -> cases, evidence, audit, engines (TShark, Zeek),
-                                    analysis; no Qt
-                                    PLANNED: normalization, correlation,
-                                    timeline, detection
+                                    analysis, correlation, timeline, detection,
+                                    navigation, recovery; no Qt
 reporting/                      reports: collect, JSON, HTML, manifest (no Qt); PDF in desktop/
 ```
 
@@ -106,7 +105,8 @@ and their audit entries are written in one transaction.
 Actions: `case.created`, `case.updated`, `case.status_changed`,
 `evidence.imported`, `evidence.verified`, `analysis.started`,
 `analysis.completed`, `analysis.failed`, `analysis.cancelled`,
-`correlation.completed`, `detection.completed`. Rejected imports are not recorded.
+`analysis.interrupted`, `correlation.completed`, `detection.completed`,
+`report.generated`. Rejected imports are not recorded.
 Details contain file paths and case text, which may include personal data.
 
 The triggers and hash chain make tampering **evident**, not impossible: anyone
@@ -249,12 +249,14 @@ escaped, control and direction-changing characters are shown as codes, and the
 page forbids scripts and external resources. Only file names appear, not local
 folders.
 
-PDF needs Qt, so the report service takes a renderer: `desktop/pdf_report.py`
-lays out the HTML page on the worker thread. Text may wrap anywhere, so long
-unbroken values stay on the page.
+PDF needs Qt, so the report service takes a renderer. `desktop/pdf_process.py`
+starts the application again with `--render-pdf`, and that child lays out the
+HTML page (`desktop/pdf_report.py`). Layout holds the interpreter lock for
+seconds, so in a separate process it neither freezes the window nor resists
+cancellation. Text may wrap anywhere, so long unbroken values stay on the page.
 
 ## Start-up
 
 `app/main.py` takes a lock on the data folder before opening the database. Then
 `core/recovery.py` marks analyses left `running` as failed (with an audit entry)
-and removes leftover `tshark-*`, `zeek-*` and `.partial-*` folders.
+and removes leftover `tshark-*`, `zeek-*`, `report-*` and `.partial-*` folders.

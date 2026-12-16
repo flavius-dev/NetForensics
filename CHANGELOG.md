@@ -10,6 +10,7 @@ versions follow Semantic Versioning.
   verification (Phase 8, part 1).
 - Reports view and PDF reports (Phase 8, part 2).
 - Single instance per data folder and clean-up after an interrupted session.
+- Demo capture generator and user guide.
 - Navigation between findings, records, connections and packets (Phase 7,
   part 2).
 - Project foundation (Phase 1): `src/` layout, `pyproject.toml`, dev setup script.
@@ -37,6 +38,7 @@ versions follow Semantic Versioning.
   Timeline view. Analyses made earlier must be run again to carry DNS IDs.
 
 ### Fixed
+- PDF generation no longer freezes the window and can be cancelled.
 - Local folder names could reach a report through tool error messages.
 - A navigation tooltip could render markup found in captured names.
 - Windows dark mode no longer affects widget colors (explicit light palette).

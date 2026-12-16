@@ -18,6 +18,12 @@ $env:NETFORENSICS_DATA_DIR = "D:\NetForensicsData-dev"
 .\.venv\Scripts\python.exe -m netforensics
 ```
 
+## Demo capture
+
+`scripts/make_demo.py OUTPUT.pcap` writes the capture used in the
+[user guide](USER_GUIDE.md). It builds frames with `tests/capture_factory.py`;
+`tests/test_demo.py` checks that it still raises the findings the guide names.
+
 ## Conventions
 
 - Code, identifiers, comments, docs and commit messages in English.

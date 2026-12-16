@@ -27,7 +27,7 @@ from netforensics.core.models import Case
 from netforensics.core.navigation import NavigationService, Target
 from netforensics.core.protocols import ProtocolService
 from netforensics.core.timeline import TimelineService
-from netforensics.desktop.pdf_report import render_pdf
+from netforensics.desktop.pdf_process import PdfProcessRenderer
 from netforensics.desktop.views.audit_view import AuditView
 from netforensics.desktop.views.cases_view import CasesView
 from netforensics.desktop.views.connections_view import ConnectionsView
@@ -136,7 +136,8 @@ class MainWindow(QMainWindow):
             key: ProtocolView(key, evidence, protocols, timeline, navigation)
             for key in ("dns", "http", "tls")
         }
-        reports = ReportService(context.database, settings.reports_dir, render_pdf)
+        renderer = PdfProcessRenderer(settings.temp_dir)
+        reports = ReportService(context.database, settings.reports_dir, renderer)
         self.reports_view = ReportsView(evidence, reports)
         self.audit_view = AuditView(AuditService(context.database))
         views: dict[str, QWidget] = {
