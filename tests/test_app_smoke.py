@@ -7,7 +7,6 @@ import pytest
 from netforensics.app.bootstrap import bootstrap
 from netforensics.config.settings import ConfigError
 from netforensics.desktop.views.dashboard_view import DashboardView
-from netforensics.desktop.views.planned_view import PlannedView
 from netforensics.desktop.windows.main_window import SECTIONS, MainWindow
 
 
@@ -30,8 +29,6 @@ def test_main_window_sections(qtbot, isolated_env: dict[str, str]) -> None:
 
     assert window.navigation.count() == len(SECTIONS) == 13
     assert isinstance(window.stack.widget(0), DashboardView)
-    assert not window.findChildren(PlannedView)
-
     window.navigation.setCurrentRow(9)
     assert window.stack.currentIndex() == 9
     assert "Offline mode" in window.statusBar().currentMessage()

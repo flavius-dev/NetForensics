@@ -156,10 +156,6 @@ QLabel#StatCardValue {{ color: {t.text}; font-size: 26px; font-weight: 600; }}
 QLabel#PanelTitle {{ color: {t.text}; font-size: 14px; font-weight: 600; }}
 QLabel#StepNumber {{ color: {t.accent}; font-size: 22px; font-weight: 600; }}
 
-QLabel#PlannedBadge {{
-    background: {t.raised}; color: {t.muted}; border-radius: 4px; padding: 2px 8px;
-}}
-
 QPushButton {{
     background: {t.raised}; border: 1px solid {t.border}; border-radius: 6px;
     padding: 5px 14px;

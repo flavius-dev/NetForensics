@@ -39,7 +39,6 @@ from netforensics.desktop.views.dashboard_view import DashboardView
 from netforensics.desktop.views.evidence_view import EvidenceView
 from netforensics.desktop.views.findings_view import FindingsView
 from netforensics.desktop.views.packets_view import PacketsView
-from netforensics.desktop.views.planned_view import PlannedView
 from netforensics.desktop.views.protocol_view import ProtocolView
 from netforensics.desktop.views.reports_view import ReportsView
 from netforensics.desktop.views.settings_view import SettingsView
@@ -54,41 +53,22 @@ from netforensics.storage.repositories.stats_repository import DashboardStats, S
 class Section:
     key: str
     title: str
-    phase: int | None
-    summary: str
 
 
 SECTIONS: tuple[Section, ...] = (
-    Section("dashboard", "Dashboard", 1, ""),
-    Section("cases", "Cases", 2, "Create and manage forensic cases stored locally."),
-    Section(
-        "evidence",
-        "Evidence Manager",
-        2,
-        "Import PCAP/PCAPNG files, compute SHA-256 and verify integrity.",
-    ),
-    Section(
-        "packets",
-        "Packet Explorer",
-        3,
-        "Browse TShark-extracted packet metadata with frame references.",
-    ),
-    Section(
-        "connections", "Network Connections", 4, "Connections from Zeek conn.log and derived flows."
-    ),
-    Section("dns", "DNS Analysis", 7, "DNS queries and responses."),
-    Section("http", "HTTP Analysis", 7, "HTTP request and response metadata."),
-    Section("tls", "TLS Analysis", 7, "TLS handshakes, SNI and certificate metadata."),
-    Section("timeline", "Timeline", 5, "Chronological, filterable view of normalized events."),
-    Section(
-        "findings",
-        "Detection Findings",
-        6,
-        "Explainable rule-based findings linked to their supporting evidence.",
-    ),
-    Section("reports", "Reports", 8, "HTML, JSON and PDF reports."),
-    Section("audit", "Audit Log", 2, "Hash-chained, tamper-evident record of actions."),
-    Section("settings", "Settings", None, "Data directory, tool paths and analysis defaults."),
+    Section("dashboard", "Dashboard"),
+    Section("cases", "Cases"),
+    Section("evidence", "Evidence Manager"),
+    Section("packets", "Packet Explorer"),
+    Section("connections", "Network Connections"),
+    Section("dns", "DNS Analysis"),
+    Section("http", "HTTP Analysis"),
+    Section("tls", "TLS Analysis"),
+    Section("timeline", "Timeline"),
+    Section("findings", "Detection Findings"),
+    Section("reports", "Reports"),
+    Section("audit", "Audit Log"),
+    Section("settings", "Settings"),
 )
 
 
@@ -123,10 +103,7 @@ class MainWindow(QMainWindow):
             item = QListWidgetItem(section.title)
             item.setData(KEY_ROLE, section.key)
             self.navigation.addItem(item)
-            view = views.get(section.key)
-            if view is None:
-                view = PlannedView(section.title, section.phase, section.summary)
-            self.stack.addWidget(view)
+            self.stack.addWidget(views[section.key])
 
         self.cases_view.active_case_changed.connect(self._set_active_case)
         for view in (
