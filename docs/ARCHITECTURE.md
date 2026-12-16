@@ -1,6 +1,6 @@
 # Architecture
 
-Status: describes what exists after **Phase 1**. Planned parts are marked as such.
+Status: describes what exists after **Phase 2**. Planned parts are marked as such.
 
 ## Layers
 
@@ -10,8 +10,9 @@ app/      (entry, bootstrap)    -> composition root, builds AppContext
 config/   (settings)            -> no Qt, no DB
 storage/  (SQLite, migrations,  -> no Qt
            repositories)
-core/     (forensic engine)     -> PLANNED: ingestion, engines, normalization,
-                                    correlation, timeline, detection, evidence
+core/     (forensic engine)     -> cases, evidence, audit; no Qt
+                                    PLANNED: engines, normalization, correlation,
+                                    timeline, detection
 reporting/                      -> PLANNED (Phase 8)
 ```
 
@@ -76,9 +77,40 @@ Conventions: record timestamps are ISO-8601 UTC text; network timestamps are
 integer nanoseconds since epoch (UTC) plus the original text from the source
 tool. Referenced rows cannot be deleted (foreign keys without cascade).
 
-The audit-log triggers and hash chain make tampering **evident**, not
-impossible: anyone with write access to the file can rewrite it, but a broken
-chain will be detectable (verification arrives in Phase 2).
+## Evidence handling
+
+- Originals stay in place (they are not copied into the data directory) and are
+  opened read-only. The database holds path, size, format and SHA-256 at import.
+- Format is decided by content. Only the pcap file header or the first pcapng
+  section header is validated; packet records are not walked, so damage further
+  into a file is not detected at import.
+- A size or modification-time change during hashing aborts the operation.
+- Import needs an open case; identical content is rejected within one case.
+- Verification records `match`, `mismatch`, `missing` or `error`. The hash taken
+  at import is never overwritten. Cancelled operations record nothing.
+- A moved or renamed original shows as `missing`; relinking is not supported yet.
+
+## Audit log
+
+Each entry hash is SHA-256 of a canonical JSON array: format tag
+(`netforensics-audit-v1`), entry ID, timestamp, action, entity type and ID,
+stored details text and previous hash (64 zeros for the first entry). Changes
+and their audit entries are written in one transaction.
+
+Actions: `case.created`, `case.updated`, `case.status_changed`,
+`evidence.imported`, `evidence.verified`. Rejected imports are not recorded.
+Details contain file paths and case text, which may include personal data.
+
+The triggers and hash chain make tampering **evident**, not impossible: anyone
+with write access can recompute the whole chain, and deleting the newest entries
+leaves a consistent shorter one. Only a head hash recorded outside the
+application reveals either.
+
+## Background work
+
+Import, verification and chain verification run on a `QThreadPool` through
+`desktop/workers/task.py` with progress and cancellation. Closing the window
+cancels and waits for running tasks.
 
 ## Logging
 

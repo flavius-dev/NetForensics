@@ -14,7 +14,7 @@ class PlannedView(QWidget):
     def __init__(
         self,
         title: str,
-        phase: int,
+        phase: int | None,
         summary: str,
         parent: QWidget | None = None,
     ) -> None:
@@ -26,7 +26,7 @@ class PlannedView(QWidget):
         header = QHBoxLayout()
         title_label = QLabel(title)
         title_label.setObjectName("ViewTitle")
-        badge = QLabel(f"Planned · Phase {phase}")
+        badge = QLabel("Planned" if phase is None else f"Planned · Phase {phase}")
         badge.setObjectName("PlannedBadge")
         header.addWidget(title_label)
         header.addWidget(badge, alignment=Qt.AlignmentFlag.AlignVCenter)

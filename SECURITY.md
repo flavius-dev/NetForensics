@@ -14,7 +14,9 @@ credential extraction or any offensive activity, and such features will not be a
 - Extracted files are never executed; external links are never opened automatically.
 - No network access, telemetry or uploads by default.
 - Logs contain identifiers, not payloads or credentials.
-- Original evidence is never modified; SHA-256 is verified before and after analysis. *(Phase 2+)*
+- Original evidence is only opened for reading; its SHA-256 is recorded at import
+  and can be re-verified on demand. Verification before and after every analysis
+  arrives with analysis itself *(Phase 3+)*.
 - The audit log is hash-chained and append-only at the database level. This is
   **tamper-evident, not tamper-proof**.
 

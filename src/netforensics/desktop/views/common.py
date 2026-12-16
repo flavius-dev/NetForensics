@@ -1,0 +1,87 @@
+"""Small widgets shared by the list views."""
+
+from __future__ import annotations
+
+from collections.abc import Sequence
+
+from PySide6.QtCore import Qt
+from PySide6.QtWidgets import (
+    QAbstractItemView,
+    QHeaderView,
+    QLabel,
+    QTableWidget,
+    QTableWidgetItem,
+    QVBoxLayout,
+    QWidget,
+)
+
+_KEY_ROLE = Qt.ItemDataRole.UserRole
+
+
+def view_layout(view: QWidget, title: str, subtitle: str) -> QVBoxLayout:
+    """Standard view margins, title and subtitle."""
+    root = QVBoxLayout(view)
+    root.setContentsMargins(24, 20, 24, 20)
+    root.setSpacing(12)
+    title_label = QLabel(title)
+    title_label.setObjectName("ViewTitle")
+    subtitle_label = QLabel(subtitle)
+    subtitle_label.setObjectName("ViewSubtitle")
+    subtitle_label.setWordWrap(True)
+    root.addWidget(title_label)
+    root.addWidget(subtitle_label)
+    return root
+
+
+def selectable_label() -> QLabel:
+    """A wrapping plain-text label the analyst can copy from."""
+    label = QLabel()
+    label.setObjectName("ViewSubtitle")
+    label.setWordWrap(True)
+    # Values come from files and user input; never interpret them as rich text.
+    label.setTextFormat(Qt.TextFormat.PlainText)
+    label.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
+    return label
+
+
+class RecordTable(QTableWidget):
+    """Read-only, single-selection table whose rows carry a record key."""
+
+    def __init__(self, headers: Sequence[str], parent: QWidget | None = None) -> None:
+        super().__init__(0, len(headers), parent)
+        self.setHorizontalHeaderLabels(list(headers))
+        self.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
+        self.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
+        self.setSelectionMode(QAbstractItemView.SelectionMode.SingleSelection)
+        self.setAlternatingRowColors(True)
+        self.verticalHeader().setVisible(False)
+        header = self.horizontalHeader()
+        header.setSectionResizeMode(QHeaderView.ResizeMode.Interactive)
+        header.setStretchLastSection(True)
+
+    def set_rows(self, rows: Sequence[tuple[str, Sequence[str]]]) -> None:
+        """Replace the content, keeping the selection if its key still exists."""
+        selected = self.selected_key()
+        self.blockSignals(True)
+        self.clearSelection()
+        self.setRowCount(len(rows))
+        for row, (key, values) in enumerate(rows):
+            for column, value in enumerate(values):
+                item = QTableWidgetItem(value)
+                item.setData(_KEY_ROLE, key)
+                self.setItem(row, column, item)
+        self.resizeColumnsToContents()
+        self.blockSignals(False)
+        if selected is not None:
+            self.select_key(selected)
+        self.itemSelectionChanged.emit()
+
+    def select_key(self, key: str) -> None:
+        for row in range(self.rowCount()):
+            if self.item(row, 0).data(_KEY_ROLE) == key:
+                self.selectRow(row)
+                return
+
+    def selected_key(self) -> str | None:
+        items = self.selectedItems()
+        return items[0].data(_KEY_ROLE) if items else None

@@ -54,6 +54,7 @@ class DashboardView(QWidget):
     ) -> None:
         super().__init__(parent)
         self._stats_provider = stats_provider
+        self._active_case_name: str | None = None
 
         root = QVBoxLayout(self)
         root.setContentsMargins(24, 20, 24, 20)
@@ -75,6 +76,7 @@ class DashboardView(QWidget):
         root.addLayout(header)
 
         self.active_case_label = QLabel()
+        self.active_case_label.setTextFormat(Qt.TextFormat.PlainText)
         self.active_case_label.setObjectName("ViewSubtitle")
         root.addWidget(self.active_case_label)
 
@@ -117,10 +119,15 @@ class DashboardView(QWidget):
 
         self.refresh()
 
+    def set_active_case(self, name: str | None) -> None:
+        self._active_case_name = name
+        self.refresh()
+
     def refresh(self) -> None:
         stats = self._stats_provider()
         self.active_case_label.setText(
-            "Active case: none selected (case management arrives in Phase 2)"
+            f"Active case: {self._active_case_name or 'none selected'}"
+            "  ·  counts below cover all cases"
         )
         for key, card in self.cards.items():
             card.set_value(f"{getattr(stats, key):,}")

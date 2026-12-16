@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+from PySide6.QtGui import QCloseEvent
 from PySide6.QtWidgets import (
     QHBoxLayout,
     QLabel,
@@ -16,7 +17,14 @@ from PySide6.QtWidgets import (
 
 from netforensics import APP_NAME, __version__
 from netforensics.app.bootstrap import AppContext
+from netforensics.core.audit import AuditService
+from netforensics.core.cases import CaseService
+from netforensics.core.evidence.service import EvidenceService
+from netforensics.core.models import Case
+from netforensics.desktop.views.audit_view import AuditView
+from netforensics.desktop.views.cases_view import CasesView
 from netforensics.desktop.views.dashboard_view import DashboardView
+from netforensics.desktop.views.evidence_view import EvidenceView
 from netforensics.desktop.views.planned_view import PlannedView
 from netforensics.desktop.windows.geometry import initial_window_geometry
 from netforensics.storage.repositories.stats_repository import DashboardStats, StatsRepository
@@ -26,7 +34,7 @@ from netforensics.storage.repositories.stats_repository import DashboardStats, S
 class Section:
     key: str
     title: str
-    phase: int
+    phase: int | None
     summary: str
 
 
@@ -60,7 +68,7 @@ SECTIONS: tuple[Section, ...] = (
     ),
     Section("reports", "Reports", 8, "HTML, JSON and PDF reports."),
     Section("audit", "Audit Log", 2, "Hash-chained, tamper-evident record of actions."),
-    Section("settings", "Settings", 2, "Data directory, tool paths and analysis defaults."),
+    Section("settings", "Settings", None, "Data directory, tool paths and analysis defaults."),
 )
 
 
@@ -91,26 +99,54 @@ class MainWindow(QMainWindow):
         self.navigation.setObjectName("Navigation")
         self.stack = QStackedWidget()
 
+        self.dashboard = DashboardView(self._load_dashboard_stats)
+        self.cases_view = CasesView(CaseService(context.database))
+        self.evidence_view = EvidenceView(EvidenceService(context.database))
+        self.audit_view = AuditView(AuditService(context.database))
+        views: dict[str, QWidget] = {
+            "dashboard": self.dashboard,
+            "cases": self.cases_view,
+            "evidence": self.evidence_view,
+            "audit": self.audit_view,
+        }
         for section in SECTIONS:
             self.navigation.addItem(section.title)
-            if section.key == "dashboard":
-                self.dashboard = DashboardView(self._load_dashboard_stats)
-                self.stack.addWidget(self.dashboard)
-            else:
-                self.stack.addWidget(PlannedView(section.title, section.phase, section.summary))
+            view = views.get(section.key)
+            if view is None:
+                view = PlannedView(section.title, section.phase, section.summary)
+            self.stack.addWidget(view)
+
+        self.cases_view.active_case_changed.connect(self._set_active_case)
+        self.evidence_view.data_changed.connect(self.dashboard.refresh)
 
         sidebar_layout.addWidget(self.navigation)
         layout.addWidget(sidebar)
         layout.addWidget(self.stack, 1)
         self.setCentralWidget(central)
 
-        self.navigation.currentRowChanged.connect(self.stack.setCurrentIndex)
+        self.navigation.currentRowChanged.connect(self._show_section)
         self.navigation.setCurrentRow(0)
 
         self.statusBar().showMessage(
             f"Offline mode  ·  Data: {context.settings.data_dir}  ·  "
             f"Schema v{context.schema_version}"
         )
+
+    def _show_section(self, row: int) -> None:
+        self.stack.setCurrentIndex(row)
+        # Views show data other views may have changed.
+        refresh = getattr(self.stack.widget(row), "refresh", None)
+        if refresh is not None:
+            refresh()
+
+    def _set_active_case(self, case: Case | None) -> None:
+        self.evidence_view.set_case(case)
+        self.dashboard.set_active_case(case.name if case else None)
+
+    def closeEvent(self, event: QCloseEvent) -> None:
+        self.evidence_view.shutdown()
+        self.audit_view.shutdown()
+        super().closeEvent(event)
 
     def _load_dashboard_stats(self) -> DashboardStats:
         with self._context.database.connection() as conn:

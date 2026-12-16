@@ -30,7 +30,12 @@ def test_main_window_sections(qtbot, isolated_env: dict[str, str]) -> None:
 
     assert window.navigation.count() == len(SECTIONS) == 13
     assert isinstance(window.stack.widget(0), DashboardView)
-    assert all(isinstance(window.stack.widget(i), PlannedView) for i in range(1, 13))
+    planned = {
+        section.key
+        for index, section in enumerate(SECTIONS)
+        if isinstance(window.stack.widget(index), PlannedView)
+    }
+    assert planned == {s.key for s in SECTIONS} - {"dashboard", "cases", "evidence", "audit"}
 
     window.navigation.setCurrentRow(9)
     assert window.stack.currentIndex() == 9

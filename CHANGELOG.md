@@ -14,6 +14,11 @@ versions follow Semantic Versioning.
   findings, finding_evidence, append-only audit_log.
 - PySide6 main window with 13 navigation sections and a live Dashboard.
 - Automated tests for configuration, database, logging and GUI startup.
+- Case management (create, edit, close, archive, reopen).
+- PCAP/PCAPNG import with header validation and SHA-256, and integrity
+  verification of the original files.
+- Hash-chained audit log with chain verification.
+- Cases, Evidence Manager and Audit Log views; cancellable background tasks.
 
 ### Fixed
 - Windows dark mode no longer affects widget colors (explicit light palette).

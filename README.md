@@ -5,9 +5,9 @@ network captures (PCAP/PCAPNG). Its goal is to reconstruct what happened in a
 capture — connections, DNS, HTTP, TLS, timelines and suspicious patterns — and
 to link every finding to the evidence that supports it.
 
-> **Project status: pre-alpha (Phase 1 of 9).** Only the application foundation
-> exists today. No evidence can be imported or analyzed yet. See
-> [docs/ROADMAP.md](docs/ROADMAP.md) for what is implemented and what is planned.
+> **Project status: pre-alpha (Phase 2 of 9).** Cases can be managed and
+> captures registered and integrity-checked. **Captures cannot be analyzed yet.**
+> See [docs/ROADMAP.md](docs/ROADMAP.md) for what is implemented and what is planned.
 
 ## Principles
 
@@ -25,7 +25,7 @@ NetForensics is **not** a certified forensic tool and makes no claim of legal ad
 |---|---|
 | Desktop shell (PySide6), navigation, dashboard | Implemented (Phase 1) |
 | Settings, structured logging, SQLite schema + migrations | Implemented (Phase 1) |
-| Cases, evidence import, SHA-256, audit log | Planned (Phase 2) |
+| Cases, evidence import, SHA-256 verification, audit log | Implemented (Phase 2) |
 | TShark packet extraction | Planned (Phase 3) |
 | Zeek log analysis (via WSL2 on Windows) | Planned (Phase 4) |
 | Normalization, correlation, timeline | Planned (Phase 5) |
