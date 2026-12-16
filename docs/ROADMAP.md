@@ -10,8 +10,8 @@ Last updated: 2026-12-16
 | 3 | TShark integration, background processing, packet references | **Done** (awaiting owner review) |
 | 4 | Zeek integration (WSL2 on Windows), log parsing, normalization | **Done** (awaiting owner review) |
 | 5 | Unified events, correlation, timeline, provenance | **Done** (awaiting owner review) |
-| 6 | Detection engine, NET-001 … NET-005 with positive/negative tests | Next |
-| 7 | Analysis UI: packets, connections, DNS, HTTP, TLS, timeline, findings | Planned |
+| 6 | Detection engine, NET-001 … NET-005 with positive/negative tests | **Done** (awaiting owner review) |
+| 7 | Analysis UI: packets, connections, DNS, HTTP, TLS, timeline, findings | Next |
 | 8 | Reports: HTML, JSON, PDF, evidence manifest | Planned |
 | 9 | Quality, security review, packaging, v0.1.0 release | Planned |
 
@@ -67,6 +67,17 @@ Measured with 200,000 synthetic packets: analysis and correlation 63 s, of which
 correlation about 9 s; database 208 MB; application peak 270 MB; opening the
 timeline (100,001 rows) or filtering it about 0.3 s, a page far down 0.7 s.
 
+## Phase 6 — delivered
+
+- Rules NET-001 … NET-005 with configurable thresholds, explanation, limitations
+  and links to evidence ([DETECTION_RULES.md](DETECTION_RULES.md)).
+- Detection after each analysis and on demand (migration 0004).
+- Detection Findings view; findings and a severity filter on the timeline;
+  dashboard counts.
+
+Measured with 200,380 synthetic packets (20,216 connections): detection 0.6 s;
+analysis, correlation and detection together 62 s.
+
 ## Fixed after Phase 1
 
 - Windows dark mode no longer leaks into Fusion widgets (explicit light `QPalette`).
@@ -86,6 +97,9 @@ timeline (100,001 rows) or filtering it about 0.3 s, a page far down 0.7 s.
 - Correlation loads all events and connections of both runs into memory.
 - Record links exist for DNS, HTTP requests and TLS ClientHello only; other
   events are linked to their connection alone.
-- The timeline has no severity filter (Phase 6) and no export (Phase 8).
+- The timeline has no export (Phase 8).
+- Detection thresholds are not validated on real traffic.
+- Findings cannot be dismissed, annotated or whitelisted.
+- The findings list shows at most 1,000 entries.
 - Zeek connections are loaded with an in-memory UID map; memory grows with the
   number of connections.

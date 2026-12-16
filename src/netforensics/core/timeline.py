@@ -12,16 +12,19 @@ from netforensics.core.errors import ValidationError
 from netforensics.storage.database import Database
 from netforensics.storage.repositories.correlation_repository import CorrelationRepository
 from netforensics.storage.repositories.event_repository import EventRepository
+from netforensics.storage.repositories.finding_repository import FindingRepository
 from netforensics.storage.repositories.run_repository import RunRepository
 from netforensics.storage.repositories.timeline_repository import (
     CONNECTION,
     CONNECTION_FAILURE,
+    FINDING,
     TimelineEntry,
     TimelineFilter,
     TimelineRepository,
 )
 
 ENTRY_TYPES = (
+    FINDING,
     CONNECTION,
     CONNECTION_FAILURE,
     "dns_query",
@@ -68,6 +71,19 @@ def _address(text: str | None) -> str | None:
         raise ValidationError(f"Not an IP address: {text.strip()!r}") from exc
 
 
+def _finding_lines(repository: FindingRepository, finding_id: str) -> list[str]:
+    finding = repository.get(finding_id)
+    if finding is None:
+        return []
+    records = repository.supporting(finding_id, 8)
+    return [
+        f"{finding.rule_id}: {finding.explanation}",
+        f"Limitations: {finding.limitations}",
+        f"Supporting records ({len(records)} of {finding.evidence_total}):",
+        *(f"{r.kind}: {r.summary} [frames: {r.frames_text}]" for r in records),
+    ]
+
+
 @dataclass(frozen=True, slots=True)
 class TimelinePage:
     entries: list[TimelineEntry]
@@ -98,6 +114,8 @@ class TimelineService:
         """Where a row comes from and what it is linked to, as display lines."""
         with self._database.connection() as conn:
             links = CorrelationRepository(conn)
+            if key.startswith("f:"):
+                return _finding_lines(FindingRepository(conn), key[2:])
             if key.startswith("c:"):
                 connection_id = int(key[2:])
                 lines = [

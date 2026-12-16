@@ -68,3 +68,6 @@ sudo apt install zeek-9.0
 
 NetForensics uses the default WSL distribution and `/opt/zeek/bin/zeek`.
 Change them with `"zeek_distro"` and `"zeek_path"`.
+
+Detection thresholds can be changed with `"detection"`; see
+[DETECTION_RULES.md](DETECTION_RULES.md).

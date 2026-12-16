@@ -20,6 +20,7 @@ from netforensics.app.bootstrap import AppContext
 from netforensics.core.analysis import AnalysisService
 from netforensics.core.audit import AuditService
 from netforensics.core.cases import CaseService
+from netforensics.core.detection.service import DetectionService
 from netforensics.core.engines.zeek import locate_zeek
 from netforensics.core.evidence.service import EvidenceService
 from netforensics.core.models import Case
@@ -29,6 +30,7 @@ from netforensics.desktop.views.cases_view import CasesView
 from netforensics.desktop.views.connections_view import ConnectionsView
 from netforensics.desktop.views.dashboard_view import DashboardView
 from netforensics.desktop.views.evidence_view import EvidenceView
+from netforensics.desktop.views.findings_view import FindingsView
 from netforensics.desktop.views.packets_view import PacketsView
 from netforensics.desktop.views.planned_view import PlannedView
 from netforensics.desktop.views.timeline_view import TimelineView
@@ -115,7 +117,9 @@ class MainWindow(QMainWindow):
             settings.tshark_path,
             zeek_factory=lambda: locate_zeek(settings.zeek_path, settings.zeek_distro),
         )
-        self.evidence_view = EvidenceView(evidence, analysis)
+        detection = DetectionService(context.database, settings.detection)
+        self.evidence_view = EvidenceView(evidence, analysis, detection)
+        self.findings_view = FindingsView(evidence, detection)
         self.packets_view = PacketsView(evidence, analysis)
         self.connections_view = ConnectionsView(evidence, analysis)
         self.timeline_view = TimelineView(evidence, TimelineService(context.database))
@@ -127,6 +131,7 @@ class MainWindow(QMainWindow):
             "packets": self.packets_view,
             "connections": self.connections_view,
             "timeline": self.timeline_view,
+            "findings": self.findings_view,
             "audit": self.audit_view,
         }
         for section in SECTIONS:
@@ -138,6 +143,7 @@ class MainWindow(QMainWindow):
 
         self.cases_view.active_case_changed.connect(self._set_active_case)
         self.evidence_view.data_changed.connect(self.dashboard.refresh)
+        self.findings_view.data_changed.connect(self.dashboard.refresh)
 
         sidebar_layout.addWidget(self.navigation)
         layout.addWidget(sidebar)
@@ -164,6 +170,7 @@ class MainWindow(QMainWindow):
         self.packets_view.set_case(case)
         self.connections_view.set_case(case)
         self.timeline_view.set_case(case)
+        self.findings_view.set_case(case)
         self.dashboard.set_active_case(case.name if case else None)
 
     def closeEvent(self, event: QCloseEvent) -> None:
@@ -171,6 +178,7 @@ class MainWindow(QMainWindow):
         self.audit_view.shutdown()
         self.dashboard.shutdown()
         self.timeline_view.shutdown()
+        self.findings_view.shutdown()
         super().closeEvent(event)
 
     def _load_dashboard_stats(self) -> DashboardStats:

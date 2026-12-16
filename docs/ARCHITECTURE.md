@@ -1,6 +1,6 @@
 # Architecture
 
-Status: describes what exists after **Phase 5**. Planned parts are marked as such.
+Status: describes what exists after **Phase 6**. Planned parts are marked as such.
 
 ## Layers
 
@@ -63,7 +63,7 @@ SQLite, one file: `<data_dir>/netforensics.db`.
   transaction together with `PRAGMA user_version`. A database newer than the
   application is refused.
 
-### Schema (migration 0001; 0002 adds indexes, 0003 adds `correlations`)
+### Schema (migration 0001; 0002 adds indexes, 0003 adds `correlations`, 0004 extends findings)
 
 | Table | Purpose |
 |---|---|
@@ -73,6 +73,7 @@ SQLite, one file: `<data_dir>/netforensics.db`.
 | `packets` | TShark metadata per frame (no payloads) |
 | `connections` | Zeek/derived connections |
 | `events` | Unified normalized event model, with `correlation_method` (`none`/`exact`/`strong`/`probabilistic`) and optional frame reference |
+| `detection_runs` | Last detection pass per evidence: runs examined and thresholds used |
 | `correlations` | Inferred link from a TShark event to a Zeek record or connection: method, criteria, time difference, number of candidates |
 | `findings` | Detection results with severity, confidence, explanation, limitations |
 | `finding_evidence` | Links a finding to exactly one packet, event or connection |
@@ -105,7 +106,7 @@ and their audit entries are written in one transaction.
 Actions: `case.created`, `case.updated`, `case.status_changed`,
 `evidence.imported`, `evidence.verified`, `analysis.started`,
 `analysis.completed`, `analysis.failed`, `analysis.cancelled`,
-`correlation.completed`. Rejected imports are not recorded.
+`correlation.completed`, `detection.completed`. Rejected imports are not recorded.
 Details contain file paths and case text, which may include personal data.
 
 The triggers and hash chain make tampering **evident**, not impossible: anyone
@@ -204,3 +205,11 @@ remain separate rows. Connections are always their own rows. A TCP connection in
 state `S0`, `REJ`, `RSTOS0` or `SH` is shown as `connection_failure`, which is
 derived from Zeek's state, not observed as such. The `Link` column is the best
 method linking the row to anything, including a connection.
+
+## Detection
+
+`core/detection/rules.py` holds the rules as pure functions over connection and
+DNS records; `service.py` feeds them from the latest completed runs and stores
+the findings. Thresholds are in `config/detection.py`. A finding refers to the
+run it was derived from, so findings of superseded runs are not shown. Details:
+[DETECTION_RULES.md](DETECTION_RULES.md).

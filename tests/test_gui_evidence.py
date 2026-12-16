@@ -7,6 +7,7 @@ import pytest
 
 from capture_factory import pcap_bytes
 from netforensics.app.bootstrap import bootstrap
+from netforensics.config.detection import parse_thresholds
 from netforensics.core.engines.tshark import TShark
 from netforensics.core.engines.zeek import Zeek
 from netforensics.core.errors import OperationCancelled
@@ -158,3 +159,14 @@ def test_analyze_and_browse_packets(qtbot, window: MainWindow, tmp_path: Path) -
     assert timeline.table.rowCount() == 2
     timeline.table.selectRow(0)
     assert "zeek record" in timeline.details_label.text()
+
+    _show(window, "findings")
+    findings = window.findings_view
+    assert "No rule matched" in findings.status_label.text()
+    findings._detection.thresholds = parse_thresholds({"NET-005": {"min_connections": 2}})
+    findings.run_detection()
+    qtbot.waitUntil(lambda: _idle(findings))
+    assert findings.table.rowCount() == 1
+    findings.table.selectRow(0)
+    assert "Limitations:" in findings.details.toPlainText()
+    assert "Supporting records (2 of 2 shown)" in findings.details.toPlainText()

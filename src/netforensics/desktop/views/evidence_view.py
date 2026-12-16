@@ -8,6 +8,8 @@ from PySide6.QtCore import QThreadPool, Signal
 from PySide6.QtWidgets import QFileDialog, QHBoxLayout, QProgressBar, QPushButton, QWidget
 
 from netforensics.core.analysis import AnalysisResult, AnalysisService
+from netforensics.core.detection.service import DetectionService
+from netforensics.core.errors import OperationCancelled
 from netforensics.core.evidence.service import EvidenceService, VerificationResult
 from netforensics.core.models import Case, CaseStatus, Evidence, RunStatus, VerificationStatus
 from netforensics.desktop.views.common import RecordTable, selectable_label, view_layout
@@ -45,11 +47,13 @@ class EvidenceView(QWidget):
         self,
         evidence: EvidenceService,
         analysis: AnalysisService,
+        detection: DetectionService,
         parent: QWidget | None = None,
     ) -> None:
         super().__init__(parent)
         self._evidence = evidence
         self._analysis = analysis
+        self._detection = detection
         self._case: Case | None = None
         self._items: dict[str, Evidence] = {}
         self._task: BackgroundTask | None = None
@@ -189,12 +193,20 @@ class EvidenceView(QWidget):
         item = self._selected()
         if item is None or self.busy:
             return
-        self._start(
-            f"Analyzing {item.file_name} with TShark, then Zeek…",
-            lambda progress, cancelled: self._analysis.analyze_and_correlate(
+
+        def analyze(progress, cancelled):
+            results, links = self._analysis.analyze_and_correlate(
                 item.evidence_id, progress=progress, is_cancelled=cancelled
-            ),
-        )
+            )
+            found = None
+            if any(result.status is RunStatus.COMPLETED for result in results):
+                try:
+                    found = self._detection.run(item.evidence_id, cancelled)
+                except OperationCancelled:
+                    found = None
+            return results, links, found
+
+        self._start(f"Analyzing {item.file_name} with TShark, then Zeek…", analyze)
 
     def _start(self, message: str, function: TaskFunction) -> None:
         task = BackgroundTask(function)
@@ -221,7 +233,7 @@ class EvidenceView(QWidget):
             else:
                 self._finish(f"INTEGRITY PROBLEM ({result.status}): {result.message}")
         elif isinstance(result, tuple):
-            results, links = result
+            results, links, found = result
             lines = [_analysis_message(entry) for entry in results]
             if links is not None:
                 lines.append(
@@ -230,6 +242,8 @@ class EvidenceView(QWidget):
                 )
             elif [r.status for r in results] == [RunStatus.COMPLETED] * 2:
                 lines.append("Correlation cancelled; the analyses are kept without links.")
+            if found is not None:
+                lines.append(f"Detection: {found.findings:,} findings.")
             self._finish("\n".join(lines))
         else:
             assert isinstance(result, Evidence)

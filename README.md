@@ -45,6 +45,7 @@ possible they are kept, never silently picked from.
 - 📜 **Hash-chained audit log**: tamper-evident
 - 📦 **Packet Explorer** built on TShark, with frame numbers
 - 🌐 **Connections** and DNS / HTTP / TLS records from Zeek
+- 🚩 **Five detection rules** (retries, port scans, unusual DNS, periodic connections, volume), each with its reason, limitations and evidence
 - 🧵 **Correlated timeline** with filters by time, address, protocol and type
 - 🙈 **Secret masking**: URL parameter values are hidden before anything is stored
 - ⏱️ **Responsive UI**: analysis runs in the background and can be cancelled
@@ -63,8 +64,9 @@ flowchart LR
     H --> Z["Zeek<br/>connections and records"]
     T --> C{"Correlation<br/>exact · strong · probabilistic"}
     Z --> C
-    C --> DB[("SQLite<br/>metadata only")]
-    DB --> UI["Timeline · Packets · Connections"]
+    C --> R["Detection rules<br/>indicators, not verdicts"]
+    R --> DB[("SQLite<br/>metadata only")]
+    DB --> UI["Findings · Timeline · Packets · Connections"]
 ```
 
 The engine has no GUI dependency, and no packet payload is written to the
@@ -99,8 +101,8 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\setup_dev.ps1 -Dat
 - [x] TShark analysis
 - [x] Zeek analysis
 - [x] Correlation and timeline
-- [ ] **Detection rules**: connection retries, port scans, unusual DNS, beaconing, volume ← *next*
-- [ ] Dedicated DNS, HTTP, TLS and findings views
+- [x] Detection rules NET-001 … NET-005
+- [ ] **Dedicated DNS, HTTP and TLS views**, packet filtering ← *next*
 - [ ] HTML, JSON and PDF reports
 - [ ] Packaging and v0.1.0
 
@@ -113,11 +115,13 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\setup_dev.ps1 -Dat
 
 > [!IMPORTANT]
 > NetForensics is pre-alpha. It is **not** a certified forensic tool and makes no
-> claim of legal admissibility. Detection and reporting are not implemented yet.
+> claim of legal admissibility. Detection thresholds are
+> unvalidated heuristics, and reporting is not implemented yet.
 
 ## 📚 Documentation
 
 [Architecture](docs/ARCHITECTURE.md) ·
+[Detection rules](docs/DETECTION_RULES.md) ·
 [Roadmap](docs/ROADMAP.md) ·
 [Installation](docs/INSTALLATION.md) ·
 [Development](docs/DEVELOPMENT.md) ·

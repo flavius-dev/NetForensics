@@ -9,6 +9,7 @@ import pytest
 import capture_factory as cf
 from netforensics.core.analysis import AnalysisService
 from netforensics.core.cases import CaseService
+from netforensics.core.detection.service import DetectionService
 from netforensics.core.evidence.service import EvidenceService
 from netforensics.core.models import RunStatus
 from netforensics.core.timeline import TimelineService
@@ -46,3 +47,20 @@ def test_both_engines_merge_on_the_timeline(database: Database, tmp_path: Path) 
     details = "\n".join(timeline.provenance(request.key))
     assert f"frame {request.frame_number}" in details and "exact -> Zeek record" in details
     assert request.src_ip == cf.CLIENT
+
+
+def test_real_engines_report_a_port_scan(database: Database, tmp_path: Path) -> None:
+    case = CaseService(database).create("case")
+    capture = tmp_path / "scan.pcap"
+    capture.write_bytes(cf.capture_of(*(cf.tcp(41000 + i, 1000 + i) for i in range(25))))
+    item = EvidenceService(database).import_evidence(case.case_id, capture)
+    AnalysisService(database, tmp_path / "temp").analyze_and_correlate(item.evidence_id)
+
+    service = DetectionService(database)
+    service.run(item.evidence_id)
+
+    [finding] = service.report(item.evidence_id).findings
+    assert finding.rule_id == "NET-002" and finding.evidence_total == 25
+    records = service.supporting(finding.finding_id, 100)
+    assert [r.frames for r in records] == [(frame,) for frame in range(1, 26)]
+    assert {r.frames_note for r in records} == {"matched by endpoints and time"}

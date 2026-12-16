@@ -17,6 +17,7 @@ from netforensics.core.timeline import (
 from netforensics.desktop.views.common import RecordTable, selectable_label, view_layout
 from netforensics.desktop.views.run_view import PAGE_SIZE, endpoint_text, time_text
 from netforensics.desktop.workers.task import BackgroundTask
+from netforensics.storage.repositories.stats_repository import SEVERITY_LEVELS
 from netforensics.storage.repositories.timeline_repository import TimelineFilter
 
 
@@ -42,7 +43,8 @@ class TimelineView(QWidget):
             "Timeline",
             "Events and connections from the latest complete TShark and Zeek analyses, in UTC. "
             "Links between the two are inferred and labelled exact, strong or probabilistic. "
-            "Connection failures are derived from Zeek's connection state.",
+            "Connection failures are derived from Zeek's connection state. Findings are placed "
+            "at the first record they cover.",
         )
         first = QHBoxLayout()
         self.evidence_combo = QComboBox()
@@ -55,6 +57,13 @@ class TimelineView(QWidget):
         first.addWidget(self.evidence_combo, 2)
         first.addWidget(QLabel("Type"))
         first.addWidget(self.type_combo, 1)
+        self.severity_combo = QComboBox()
+        self.severity_combo.addItem("any", None)
+        for level in reversed(SEVERITY_LEVELS):
+            self.severity_combo.addItem(level, level)
+        self.severity_combo.setToolTip("Choosing a severity shows only findings.")
+        first.addWidget(QLabel("Severity"))
+        first.addWidget(self.severity_combo)
         root.addLayout(first)
 
         second = QHBoxLayout()
@@ -153,6 +162,7 @@ class TimelineView(QWidget):
                 dst_ip=text["dst"].strip() or None,
                 protocol=text["protocol"].strip() or None,
                 entry_type=self.type_combo.currentData(),
+                severity=self.severity_combo.currentData(),
             )
         except NetForensicsError as exc:
             self.status_label.setText(str(exc))

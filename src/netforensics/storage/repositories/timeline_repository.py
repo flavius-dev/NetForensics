@@ -14,6 +14,7 @@ from dataclasses import dataclass
 
 CONNECTION = "connection"
 CONNECTION_FAILURE = "connection_failure"
+FINDING = "finding"
 # TCP states in which Zeek saw an attempt but no established connection.
 FAILED_STATES = ("S0", "REJ", "RSTOS0", "SH")
 
@@ -30,12 +31,14 @@ class TimelineFilter:
     dst_ip: str | None = None
     protocol: str | None = None
     entry_type: str | None = None
+    severity: str | None = None
+    """Only findings have a severity, so setting it hides everything else."""
 
 
 @dataclass(frozen=True, slots=True)
 class TimelineEntry:
     key: str
-    """Event ID, or ``c:<connection_id>`` for a connection."""
+    """Event ID, ``c:<connection_id>`` or ``f:<finding_id>``."""
     ts_ns: int
     entry_type: str
     src_ip: str | None
@@ -78,7 +81,9 @@ class TimelineRepository:
         self, runs: dict[str, str], filters: TimelineFilter
     ) -> list[tuple[str, str, str, list]]:
         """``(select list, FROM/WHERE, time column, parameters)`` per run and table."""
-        arms = []
+        arms = self._finding_arm(runs, filters)
+        if filters.severity is not None:
+            return arms
         for engine, run_id in runs.items():
             where, values = _where(filters, "ts_ns", "event_type")
             merged = (
@@ -118,6 +123,25 @@ class TimelineRepository:
                 source = f"FROM connections k WHERE run_id = ?{where}"
                 arms.append((select, source, "ts_start_ns", [run_id, *values]))
         return arms
+
+    def _finding_arm(
+        self, runs: dict[str, str], filters: TimelineFilter
+    ) -> list[tuple[str, str, str, list]]:
+        if not runs:
+            return []
+        where, values = _where(filters, "ts_first_ns", f"'{FINDING}'")
+        if filters.severity is not None:
+            where += " AND severity = ?"
+            values.append(filters.severity)
+        select = (
+            f"'f:' || finding_id AS key, ts_first_ns AS ts_ns, '{FINDING}' AS entry_type, "
+            "src_ip, NULL AS src_port, dst_ip, NULL AS dst_port, protocol, "
+            "rule_id || ' [' || severity || '] ' || title AS description, "
+            "'NetForensics' AS source, NULL AS frame_number, 'none' AS correlation"
+        )
+        marks = ", ".join("?" * len(runs))
+        source = f"FROM findings WHERE run_id IN ({marks}){where}"
+        return [(select, source, "ts_first_ns", [*runs.values(), *values])]
 
     def count(self, runs: dict[str, str], filters: TimelineFilter) -> int:
         total = 0

@@ -24,9 +24,11 @@ import os
 import re
 import sys
 from collections.abc import Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
+
+from netforensics.config.detection import DetectionThresholds, parse_thresholds
 
 APP_DIR_NAME = "NetForensics"
 SETTINGS_FILE_NAME = "settings.json"
@@ -41,7 +43,7 @@ ENV_ZEEK_DISTRO = "NETFORENSICS_ZEEK_DISTRO"
 DEFAULT_ZEEK_PATH = "/opt/zeek/bin/zeek"
 
 VALID_LOG_LEVELS = ("DEBUG", "INFO", "WARNING", "ERROR")
-_KNOWN_KEYS = {"data_dir", "log_level", "tshark_path", "zeek_path", "zeek_distro"}
+_KNOWN_KEYS = {"data_dir", "log_level", "tshark_path", "zeek_path", "zeek_distro", "detection"}
 _DISTRO_NAME = re.compile(r"[A-Za-z0-9_][A-Za-z0-9_.-]*")
 
 
@@ -62,6 +64,7 @@ class AppSettings:
     """Zeek executable as a Linux path (inside WSL on Windows)."""
     zeek_distro: str | None = None
     """WSL distribution that has Zeek; ``None`` means the default one."""
+    detection: DetectionThresholds = field(default_factory=DetectionThresholds)
 
     @property
     def database_path(self) -> Path:
@@ -212,7 +215,15 @@ def load_settings(
     elif "zeek_distro" in file_values:
         zeek_distro = _validate_distro(file_values["zeek_distro"], str(settings_file))
 
+    detection = DetectionThresholds()
+    if "detection" in file_values:
+        try:
+            detection = parse_thresholds(file_values["detection"])
+        except ValueError as exc:
+            raise ConfigError(f"detection in {settings_file}: {exc}") from exc
+
     return AppSettings(
+        detection=detection,
         zeek_path=zeek_path,
         zeek_distro=zeek_distro,
         data_dir=data_dir,
