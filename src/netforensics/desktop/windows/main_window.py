@@ -23,6 +23,7 @@ from netforensics.core.cases import CaseService
 from netforensics.core.engines.zeek import locate_zeek
 from netforensics.core.evidence.service import EvidenceService
 from netforensics.core.models import Case
+from netforensics.core.timeline import TimelineService
 from netforensics.desktop.views.audit_view import AuditView
 from netforensics.desktop.views.cases_view import CasesView
 from netforensics.desktop.views.connections_view import ConnectionsView
@@ -30,6 +31,7 @@ from netforensics.desktop.views.dashboard_view import DashboardView
 from netforensics.desktop.views.evidence_view import EvidenceView
 from netforensics.desktop.views.packets_view import PacketsView
 from netforensics.desktop.views.planned_view import PlannedView
+from netforensics.desktop.views.timeline_view import TimelineView
 from netforensics.desktop.windows.geometry import initial_window_geometry
 from netforensics.storage.repositories.stats_repository import DashboardStats, StatsRepository
 
@@ -116,6 +118,7 @@ class MainWindow(QMainWindow):
         self.evidence_view = EvidenceView(evidence, analysis)
         self.packets_view = PacketsView(evidence, analysis)
         self.connections_view = ConnectionsView(evidence, analysis)
+        self.timeline_view = TimelineView(evidence, TimelineService(context.database))
         self.audit_view = AuditView(AuditService(context.database))
         views: dict[str, QWidget] = {
             "dashboard": self.dashboard,
@@ -123,6 +126,7 @@ class MainWindow(QMainWindow):
             "evidence": self.evidence_view,
             "packets": self.packets_view,
             "connections": self.connections_view,
+            "timeline": self.timeline_view,
             "audit": self.audit_view,
         }
         for section in SECTIONS:
@@ -159,12 +163,14 @@ class MainWindow(QMainWindow):
         self.evidence_view.set_case(case)
         self.packets_view.set_case(case)
         self.connections_view.set_case(case)
+        self.timeline_view.set_case(case)
         self.dashboard.set_active_case(case.name if case else None)
 
     def closeEvent(self, event: QCloseEvent) -> None:
         self.evidence_view.shutdown()
         self.audit_view.shutdown()
         self.dashboard.shutdown()
+        self.timeline_view.shutdown()
         super().closeEvent(event)
 
     def _load_dashboard_stats(self) -> DashboardStats:

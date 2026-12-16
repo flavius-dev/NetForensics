@@ -125,12 +125,13 @@ def parse_connection(record: Record) -> Connection:
 
 def _dns(record: Record) -> tuple[str, dict[str, Any]]:
     details = {
-        "query": _text(record, "query"),
+        "name": _text(record, "query"),
+        "txid": _integer(record, "trans_id"),
         "type": _text(record, "qtype_name"),
         "rcode": _text(record, "rcode_name"),
         "answers": _texts(record, "answers"),
     }
-    return f"DNS {details['type'] or ''} {details['query'] or ''}", details
+    return f"DNS {details['type'] or ''} {details['name'] or ''}", details
 
 
 def _http(record: Record) -> tuple[str, dict[str, Any]]:

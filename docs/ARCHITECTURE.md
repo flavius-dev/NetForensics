@@ -1,6 +1,6 @@
 # Architecture
 
-Status: describes what exists after **Phase 4**. Planned parts are marked as such.
+Status: describes what exists after **Phase 5**. Planned parts are marked as such.
 
 ## Layers
 
@@ -63,7 +63,7 @@ SQLite, one file: `<data_dir>/netforensics.db`.
   transaction together with `PRAGMA user_version`. A database newer than the
   application is refused.
 
-### Schema (tables from migration 0001; 0002 adds indexes only)
+### Schema (migration 0001; 0002 adds indexes, 0003 adds `correlations`)
 
 | Table | Purpose |
 |---|---|
@@ -73,6 +73,7 @@ SQLite, one file: `<data_dir>/netforensics.db`.
 | `packets` | TShark metadata per frame (no payloads) |
 | `connections` | Zeek/derived connections |
 | `events` | Unified normalized event model, with `correlation_method` (`none`/`exact`/`strong`/`probabilistic`) and optional frame reference |
+| `correlations` | Inferred link from a TShark event to a Zeek record or connection: method, criteria, time difference, number of candidates |
 | `findings` | Detection results with severity, confidence, explanation, limitations |
 | `finding_evidence` | Links a finding to exactly one packet, event or connection |
 | `audit_log` | Hash-chained, append-only (triggers block UPDATE/DELETE) |
@@ -103,7 +104,8 @@ and their audit entries are written in one transaction.
 
 Actions: `case.created`, `case.updated`, `case.status_changed`,
 `evidence.imported`, `evidence.verified`, `analysis.started`,
-`analysis.completed`, `analysis.failed`, `analysis.cancelled`. Rejected imports are not recorded.
+`analysis.completed`, `analysis.failed`, `analysis.cancelled`,
+`correlation.completed`. Rejected imports are not recorded.
 Details contain file paths and case text, which may include personal data.
 
 The triggers and hash chain make tampering **evident**, not impossible: anyone
@@ -164,10 +166,41 @@ processed too. `-D` keeps connection IDs the same across runs. Stopping
   `notice` logs become events `dns_transaction`, `http_transaction`,
   `tls_session`, `certificate`, `file_transfer`, `zeek_notice`, linked to their
   connection through Zeek's UID.
-- Zeek records have no frame number. `correlation_method` stays `none`: it
-  describes matching across sources, which arrives in Phase 5.
+- Zeek records have no frame number; links to frames are inferred (below).
+  `events.correlation_method` is unused and stays `none`.
 - Only listed fields are imported; user names, passwords, authorization data
   and cookies are never read. ICMP type/code are not stored as ports.
 - Default Zeek scripts only: no site policy, so `notice` and `x509` records
   appear only when those scripts produce them.
 - Zeek reports no progress; the progress bar moves in steps.
+
+## Correlation
+
+`core/correlation.py` runs after both analyses, on the latest **completed** run of
+each engine; with only one there is nothing to correlate. Matching
+(`core/matching.py`) is pure logic. It never changes run results: links are
+separate rows that are replaced each time. Endpoints (both addresses and ports,
+either direction) must be equal for any link.
+
+| Method | Meaning |
+|---|---|
+| `exact` | Record pair: DNS ID and name, HTTP method and URI, or TLS server name equal on both sides, same microsecond (±1 for rounding), one candidate |
+| `strong` | One candidate, and the frame lies within the connection's time span (record pairs: no contradicting value) |
+| `probabilistic` | Several candidates, all kept, or a match only within 1 s |
+| none | No row |
+
+A record with a partner at the same microsecond ignores partners further away,
+so a DNS response is linked to its connection but not to the transaction record,
+which starts at the query. Records within 1 s take precedence over older records
+that only share a long connection. At most 20 candidates per event are stored;
+the stored count is the real one.
+
+## Timeline
+
+`core/timeline.py` lists the events of both completed runs plus Zeek's
+connections, ordered by time (UTC). A Zeek record linked `exact` or `strong` is
+not listed again: the TShark row is marked `TShark + Zeek`. Probabilistic pairs
+remain separate rows. Connections are always their own rows. A TCP connection in
+state `S0`, `REJ`, `RSTOS0` or `SH` is shown as `connection_failure`, which is
+derived from Zeek's state, not observed as such. The `Link` column is the best
+method linking the row to anything, including a connection.

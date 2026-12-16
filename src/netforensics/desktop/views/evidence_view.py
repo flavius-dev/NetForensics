@@ -191,7 +191,7 @@ class EvidenceView(QWidget):
             return
         self._start(
             f"Analyzing {item.file_name} with TShark, then Zeek…",
-            lambda progress, cancelled: self._analysis.analyze_all(
+            lambda progress, cancelled: self._analysis.analyze_and_correlate(
                 item.evidence_id, progress=progress, is_cancelled=cancelled
             ),
         )
@@ -220,8 +220,17 @@ class EvidenceView(QWidget):
                 self._finish("Integrity verified: SHA-256 matches the value at import.")
             else:
                 self._finish(f"INTEGRITY PROBLEM ({result.status}): {result.message}")
-        elif isinstance(result, list):
-            self._finish("\n".join(_analysis_message(entry) for entry in result))
+        elif isinstance(result, tuple):
+            results, links = result
+            lines = [_analysis_message(entry) for entry in results]
+            if links is not None:
+                lines.append(
+                    f"Correlation: {links.exact:,} exact, {links.strong:,} strong, "
+                    f"{links.probabilistic:,} probabilistic links."
+                )
+            elif [r.status for r in results] == [RunStatus.COMPLETED] * 2:
+                lines.append("Correlation cancelled; the analyses are kept without links.")
+            self._finish("\n".join(lines))
         else:
             assert isinstance(result, Evidence)
             self._finish(f"Imported {result.file_name}.")

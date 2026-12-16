@@ -140,3 +140,21 @@ def test_analyze_and_browse_packets(qtbot, window: MainWindow, tmp_path: Path) -
     assert connections.table.rowCount() == 2
     connections.table.selectRow(0)
     assert "dns_transaction" in connections.details_label.text()
+
+    _show(window, "timeline")
+    timeline = window.timeline_view
+    qtbot.waitUntil(lambda: _idle(timeline))
+    # TShark failed here, so only Zeek's complete run is on the timeline.
+    assert "from zeek" in timeline.status_label.text()
+    assert timeline.table.rowCount() == 4
+    timeline.filter_edits["src"].setText("nonsense")
+    timeline.load(0)
+    qtbot.waitUntil(lambda: _idle(timeline))
+    assert "Not an IP address" in timeline.status_label.text()
+    timeline.filter_edits["src"].setText("")
+    timeline.type_combo.setCurrentIndex(timeline.type_combo.findData("connection"))
+    timeline.load(0)
+    qtbot.waitUntil(lambda: _idle(timeline))
+    assert timeline.table.rowCount() == 2
+    timeline.table.selectRow(0)
+    assert "zeek record" in timeline.details_label.text()

@@ -30,6 +30,7 @@ FIELDS: tuple[str, ...] = (
     "udp.dstport",
     "_ws.col.protocol",
     "_ws.col.info",
+    "dns.id",
     "dns.qry.name",
     "dns.qry.type",
     "dns.flags.response",
@@ -178,6 +179,13 @@ def _events(packet: Packet, layers: Layers) -> list[Event]:
     return events
 
 
+def _transaction_id(text: str | None) -> int | None:
+    try:
+        return None if text is None else int(text, 0)
+    except ValueError:
+        return None
+
+
 def _dns_events(layers: Layers, add: Any) -> None:
     names = layers.get("dns_qry_name") or []
     for i, raw in enumerate(names):
@@ -193,6 +201,7 @@ def _dns_events(layers: Layers, add: Any) -> None:
             f"DNS {'response' if response else 'query'} {qtype or ''} {name}",
             name=name,
             type=qtype,
+            txid=_transaction_id(_at(layers, "dns_id", i)),
             rcode=rcode,
         )
 

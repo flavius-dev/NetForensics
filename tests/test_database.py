@@ -18,6 +18,7 @@ EXPECTED_TABLES = {
     "findings",
     "finding_evidence",
     "audit_log",
+    "correlations",
 }
 NOW = "2026-01-01T00:00:00.000000Z"
 HASH = "a" * 64

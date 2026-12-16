@@ -23,6 +23,8 @@ versions follow Semantic Versioning.
   basic Packet Explorer; dashboard counts moved off the GUI thread.
 - Zeek analysis through WSL2: connections and protocol records, separate run
   history, Network Connections view.
+- Correlation of TShark and Zeek results with stated confidence, and a filterable
+  Timeline view. Analyses made earlier must be run again to carry DNS IDs.
 
 ### Fixed
 - Windows dark mode no longer affects widget colors (explicit light palette).

@@ -1,0 +1,48 @@
+"""Real TShark and Zeek on the same synthetic capture; skipped if not available."""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+import pytest
+
+import capture_factory as cf
+from netforensics.core.analysis import AnalysisService
+from netforensics.core.cases import CaseService
+from netforensics.core.evidence.service import EvidenceService
+from netforensics.core.models import RunStatus
+from netforensics.core.timeline import TimelineService
+from netforensics.storage.database import Database
+from netforensics.storage.repositories.timeline_repository import TimelineFilter
+from test_tshark_integration import _installed as tshark_installed
+from test_zeek_integration import _available as zeek_available
+from test_zeek_integration import traffic
+
+pytestmark = pytest.mark.skipif(
+    not (tshark_installed() and zeek_available()), reason="TShark and Zeek are needed"
+)
+
+
+def test_both_engines_merge_on_the_timeline(database: Database, tmp_path: Path) -> None:
+    case = CaseService(database).create("case")
+    capture = tmp_path / "a.pcap"
+    capture.write_bytes(traffic())
+    item = EvidenceService(database).import_evidence(case.case_id, capture)
+
+    results, links = AnalysisService(database, tmp_path / "temp").analyze_and_correlate(
+        item.evidence_id
+    )
+
+    assert [r.status for r in results] == [RunStatus.COMPLETED] * 2
+    timeline = TimelineService(database)
+    page = timeline.page(item.evidence_id, TimelineFilter(), 0, 200)
+    found = {(e.entry_type, e.source, e.correlation) for e in page.entries}
+    for kind in ("dns_query", "http_request", "tls_client_hello"):
+        assert (kind, "TShark + Zeek", "exact") in found, found
+    types = {e.entry_type for e in page.entries}
+    assert not types & {"dns_transaction", "http_transaction", "tls_session"}
+    assert links.exact == 3 and links.probabilistic == 0
+    request = next(e for e in page.entries if e.entry_type == "http_request")
+    details = "\n".join(timeline.provenance(request.key))
+    assert f"frame {request.frame_number}" in details and "exact -> Zeek record" in details
+    assert request.src_ip == cf.CLIENT

@@ -17,6 +17,7 @@ from pathlib import Path
 
 from netforensics.config.settings import DEFAULT_ZEEK_PATH
 from netforensics.core.cases import require_open_case
+from netforensics.core.correlation import CorrelationService, CorrelationSummary
 from netforensics.core.engines.tshark import TShark, find_tshark
 from netforensics.core.engines.tshark_parser import parse_line
 from netforensics.core.engines.zeek import ARGUMENTS, REDEFS, Zeek, locate_zeek
@@ -156,6 +157,31 @@ class AnalysisService:
             if results[-1].status is RunStatus.CANCELLED:
                 break
         return results
+
+    def analyze_and_correlate(
+        self,
+        evidence_id: str,
+        progress: ProgressCallback = no_progress,
+        is_cancelled: CancelCheck = never_cancelled,
+    ) -> tuple[list[AnalysisResult], CorrelationSummary | None]:
+        """Both engines, then links between their latest complete runs.
+
+        Cancelling during correlation keeps the analyses and records no links.
+        """
+
+        # The bar keeps its last 15% for correlation, which follows both analyses.
+        def analysis_share(done: int, total: int) -> None:
+            progress(done * 85, total * 100)
+
+        results = self.analyze_all(evidence_id, analysis_share, is_cancelled)
+        summary = None
+        if any(result.status is RunStatus.COMPLETED for result in results):
+            try:
+                summary = CorrelationService(self._database).correlate(evidence_id, is_cancelled)
+            except OperationCancelled:
+                summary = None
+        progress(_PERMILLE, _PERMILLE)
+        return results, summary
 
     def analyze(
         self,

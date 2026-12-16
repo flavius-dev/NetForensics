@@ -9,8 +9,8 @@ Last updated: 2026-12-16
 | 2 | Cases, evidence import, SHA-256, integrity verification, audit log | **Done** (awaiting owner review) |
 | 3 | TShark integration, background processing, packet references | **Done** (awaiting owner review) |
 | 4 | Zeek integration (WSL2 on Windows), log parsing, normalization | **Done** (awaiting owner review) |
-| 5 | Unified events, correlation, timeline, provenance | Next |
-| 6 | Detection engine, NET-001 … NET-005 with positive/negative tests | Planned |
+| 5 | Unified events, correlation, timeline, provenance | **Done** (awaiting owner review) |
+| 6 | Detection engine, NET-001 … NET-005 with positive/negative tests | Next |
 | 7 | Analysis UI: packets, connections, DNS, HTTP, TLS, timeline, findings | Planned |
 | 8 | Reports: HTML, JSON, PDF, evidence manifest | Planned |
 | 9 | Quality, security review, packaging, v0.1.0 release | Planned |
@@ -54,6 +54,19 @@ alone needed 13.7 s per 100,000 packets, parsing 3.4 s.
 Measured with 200,000 synthetic packets (20,001 connections): TShark about
 53 s, Zeek about 19 s, longest GUI stall 81 ms, cancellation 1.4 s.
 
+## Phase 5 — delivered
+
+- DNS transaction IDs kept from both engines. Analyses made before this phase
+  must be run again to be correlated at the `exact` level.
+- Correlation of the latest complete TShark and Zeek runs (`exact`, `strong`,
+  `probabilistic`), stored in `correlations` (migration 0003), audited.
+- Timeline view: paged, filters by time, addresses, protocol and type; linked
+  frames, records and connections shown for the selected row.
+
+Measured with 200,000 synthetic packets: analysis and correlation 63 s, of which
+correlation about 9 s; database 208 MB; application peak 270 MB; opening the
+timeline (100,001 rows) or filtering it about 0.3 s, a page far down 0.7 s.
+
 ## Fixed after Phase 1
 
 - Windows dark mode no longer leaks into Fusion widgets (explicit light `QPalette`).
@@ -70,5 +83,9 @@ Measured with 200,000 synthetic packets (20,001 connections): TShark about
 - Moved or renamed originals cannot be relinked.
 - The active case is not remembered between application starts.
 - Case operations and list refreshes run on the GUI thread (small queries).
+- Correlation loads all events and connections of both runs into memory.
+- Record links exist for DNS, HTTP requests and TLS ClientHello only; other
+  events are linked to their connection alone.
+- The timeline has no severity filter (Phase 6) and no export (Phase 8).
 - Zeek connections are loaded with an in-memory UID map; memory grows with the
   number of connections.
