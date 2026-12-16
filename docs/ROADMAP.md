@@ -12,7 +12,7 @@ Last updated: 2026-12-16
 | 5 | Unified events, correlation, timeline, provenance | **Done** (awaiting owner review) |
 | 6 | Detection engine, NET-001 … NET-005 with positive/negative tests | **Done** (awaiting owner review) |
 | 7 | Analysis UI: packets, connections, DNS, HTTP, TLS, timeline, findings | **Done** (awaiting owner review) |
-| 8 | Reports: HTML, JSON, PDF, evidence manifest | Planned |
+| 8 | Reports: HTML, JSON, PDF, evidence manifest | **Done** (awaiting owner review) |
 | 9 | Quality, security review, packaging, v0.1.0 release | Planned |
 
 ## Phase 1 — delivered
@@ -100,6 +100,27 @@ filtered packet lists in about 0.2 s.
 Measured with 201,200 synthetic packets: full analysis 64 s; jumps 0.1–0.3 s,
 0.5 s when a connection has 40,000 packets.
 
+## Phase 8, part 1 — delivered
+
+- Report engine (no Qt): canonical JSON with the whole timeline, self-contained
+  HTML with a preview of it, and a manifest with the SHA-256 of each file.
+- Originals are re-hashed when a report is made; missing analyses, outdated
+  detection and truncated lists are stated under limitations.
+
+Measured with 201,200 synthetic packets: JSON and HTML in 8 s (JSON 28 MB,
+HTML 82 KB); peak memory did not rise above that of the analysis.
+
+## Phase 8, part 2 — delivered
+
+- Reports view: choose evidence and formats, add an analyst's statement, follow
+  progress, cancel, open the folder.
+- PDF (A4 landscape) from the same page as the HTML, with page numbers and the
+  content hash on every page.
+
+Measured with 201,200 synthetic packets: all three formats in under 10 s, with
+the window pausing at most 0.4 s. A report listing 100 findings with 50 records
+each takes 6.5 s to lay out as PDF and pauses the window for about 4 s.
+
 ## Fixed after Phase 1
 
 - Windows dark mode no longer leaks into Fusion widgets (explicit light `QPalette`).
@@ -120,12 +141,17 @@ Measured with 201,200 synthetic packets: full analysis 64 s; jumps 0.1–0.3 s,
 - Certificates are listed on their own rows too, without addresses, so an IP
   filter hides them.
 - Moved or renamed originals cannot be relinked.
+- PDF layout cannot be cancelled midway and can pause the window when a report
+  has very many findings.
+- A forced exit during report generation can leave a `.partial-*` folder.
+- Reports are not signed; the manifest and audit log only make changes
+  detectable.
 - The active case is not remembered between application starts.
 - Case operations and list refreshes run on the GUI thread (small queries).
 - Correlation loads all events and connections of both runs into memory.
 - Record links exist for DNS, HTTP requests and TLS ClientHello only; other
   events are linked to their connection alone.
-- The timeline has no export (Phase 8).
+- The timeline is exported only as part of the JSON report.
 - Detection thresholds are not validated on real traffic.
 - Findings cannot be dismissed, annotated or whitelisted.
 - The findings list shows at most 1,000 entries.

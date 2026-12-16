@@ -42,7 +42,16 @@ class FindingsReport:
     skipped_rules: tuple[str, ...] = ()
 
 
-def _skipped(runs: dict[str, AnalysisRun]) -> tuple[str, ...]:
+def examined(last: DetectionRun | None, runs: dict[str, AnalysisRun]) -> bool:
+    """Whether the last detection pass used these, the current, analyses."""
+    if last is None:
+        return False
+    current = {engine: run.run_id for engine, run in runs.items()}
+    return (last.tshark_run_id, last.zeek_run_id) == (current.get("tshark"), current.get("zeek"))
+
+
+def skipped_rules(runs: dict[str, AnalysisRun]) -> tuple[str, ...]:
+    """Rules without input, because an engine has no complete run."""
     available = {"connections": "zeek" in runs, "dns": bool(runs)}
     return tuple(rule.rule_id for rule in RULES if not available[rule.needs])
 
@@ -107,7 +116,7 @@ class DetectionService:
                 finding = _finding(rule, detection, source, self.thresholds)
                 found.append((finding, detection.evidence[:MAX_EVIDENCE_LINKS]))
             by_severity = dict(Counter(finding.severity for finding, _ in found))
-            summary = DetectionSummary(len(found), by_severity, _skipped(runs))
+            summary = DetectionSummary(len(found), by_severity, skipped_rules(runs))
             with self._database.transaction(conn):
                 repository.delete_for_evidence(evidence_id)
                 for finding, evidence in found:
@@ -140,14 +149,10 @@ class DetectionService:
         with self._database.connection() as conn:
             runs = latest_completed(RunRepository(conn).list_for_evidence(evidence_id))
             repository = FindingRepository(conn)
-            last = repository.last_run(evidence_id)
             current = {engine: run.run_id for engine, run in runs.items()}
-            examined = last is not None and (last.tshark_run_id, last.zeek_run_id) == (
-                current.get("tshark"),
-                current.get("zeek"),
-            )
+            checked = examined(repository.last_run(evidence_id), runs)
             findings = repository.list(list(current.values()), severity) if current else []
-        return FindingsReport(findings, examined, _skipped(runs) if runs else ())
+        return FindingsReport(findings, checked, skipped_rules(runs) if runs else ())
 
     def supporting(self, finding_id: str, limit: int = 20) -> list[SupportingRecord]:
         with self._database.connection() as conn:

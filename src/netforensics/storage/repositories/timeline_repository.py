@@ -10,6 +10,7 @@ again: that row shows both sources. Probabilistic pairs stay separate.
 from __future__ import annotations
 
 import sqlite3
+from collections.abc import Iterator
 from dataclasses import dataclass
 
 CONNECTION = "connection"
@@ -152,11 +153,17 @@ class TimelineRepository:
     def page(
         self, runs: dict[str, str], filters: TimelineFilter, offset: int, limit: int
     ) -> list[TimelineEntry]:
+        return list(self.iterate(runs, filters, limit, offset))
+
+    def iterate(
+        self, runs: dict[str, str], filters: TimelineFilter, limit: int = -1, offset: int = 0
+    ) -> Iterator[TimelineEntry]:
+        """Entries in time order, streamed. A negative limit means all of them."""
         arms = self._arms(runs, filters)
         if not arms:
-            return []
+            return
         sql = " UNION ALL ".join(f"SELECT {select} {source}" for select, source, _, _ in arms)
         values = [value for arm in arms for value in arm[3]]
         sql += " ORDER BY ts_ns, key LIMIT ? OFFSET ?"
-        rows = self._conn.execute(sql, [*values, limit, offset])
-        return [TimelineEntry(**dict(row)) for row in rows]
+        for row in self._conn.execute(sql, [*values, limit, offset]):
+            yield TimelineEntry(**dict(row))

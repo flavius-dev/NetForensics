@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 from pathlib import Path
 
 import pytest
@@ -16,6 +17,7 @@ from netforensics.core.models import RunStatus
 from netforensics.core.navigation import NavigationService
 from netforensics.core.protocols import ProtocolService
 from netforensics.core.timeline import TimelineService
+from netforensics.reporting.service import ReportService
 from netforensics.storage.database import Database
 from netforensics.storage.repositories.timeline_repository import TimelineFilter
 from test_tshark_integration import _installed as tshark_installed
@@ -114,3 +116,25 @@ def test_real_engines_navigate_from_a_scan_to_its_syn_frame(
     assert len(connections) == 25 and [p.frame_number for p in packets] == [7]
     [back] = navigation.from_packet(to_packets.run_id, item.evidence_id, 7)
     assert back.finding_ids == (finding.finding_id,)
+
+
+def test_real_engines_fill_a_report(database: Database, tmp_path: Path) -> None:
+    case = CaseService(database).create("case")
+    capture = tmp_path / "a.pcap"
+    capture.write_bytes(traffic())
+    item = EvidenceService(database).import_evidence(case.case_id, capture)
+    AnalysisService(database, tmp_path / "temp").analyze_and_correlate(item.evidence_id)
+    DetectionService(database).run(item.evidence_id)
+
+    reports = ReportService(database, tmp_path / "reports")
+    result = reports.generate(case.case_id, formats=["json", "html"])
+
+    content = json.loads((result.directory / "report.json").read_text("ascii"))["content"]
+    [section] = content["evidence"]
+    assert section["integrity"]["status"] == "match"
+    assert all(run["hashes_match_import"] and run["tool_versions"] for run in section["analyses"])
+    assert {e["seen_by"] for e in section["timeline"]["entries"]} >= {"TShark + Zeek", "Zeek"}
+    assert section["statistics"]["packets"]["packets"] > 0
+    # Neither the data folder nor the program folders are named.
+    text = (result.directory / "report.json").read_text("ascii")
+    assert tmp_path.name not in text and "Program Files" not in text

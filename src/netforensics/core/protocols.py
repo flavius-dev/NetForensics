@@ -190,7 +190,7 @@ def _details(record: ProtocolRecord, certificates: Mapping[str, str]) -> dict[st
     return details
 
 
-def _summaries(
+def capture_summaries(
     repository: ProtocolRepository, spec: Protocol, runs: Mapping[str, str]
 ) -> list[str]:
     """Counts over the whole capture, each from one engine so nothing counts twice.
@@ -243,5 +243,5 @@ class ProtocolService:
                 rows,
                 repository.count(runs, spec.event_types, filters),
                 tuple(runs),
-                _summaries(repository, spec, runs),
+                capture_summaries(repository, spec, runs),
             )

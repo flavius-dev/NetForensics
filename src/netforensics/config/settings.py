@@ -80,6 +80,10 @@ class AppSettings:
         return self.data_dir / "temp"
 
     @property
+    def reports_dir(self) -> Path:
+        return self.data_dir / "reports"
+
+    @property
     def cases_dir(self) -> Path:
         return self.data_dir / "cases"
 

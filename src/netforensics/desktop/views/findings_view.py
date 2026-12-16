@@ -17,6 +17,7 @@ from PySide6.QtWidgets import (
 
 from netforensics.core.detection.service import DetectionService, FindingsReport
 from netforensics.core.evidence.service import EvidenceService
+from netforensics.core.formatting import time_text
 from netforensics.core.models import Case
 from netforensics.core.navigation import NavigationService, Target
 from netforensics.desktop.views.common import (
@@ -25,7 +26,6 @@ from netforensics.desktop.views.common import (
     selectable_label,
     view_layout,
 )
-from netforensics.desktop.views.run_view import time_text
 from netforensics.desktop.workers.task import BackgroundTask
 from netforensics.storage.repositories.finding_repository import Finding
 from netforensics.storage.repositories.stats_repository import SEVERITY_LEVELS

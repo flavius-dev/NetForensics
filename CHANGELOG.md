@@ -6,6 +6,9 @@ versions follow Semantic Versioning.
 ## [Unreleased]
 
 ### Added
+- Report engine: JSON and HTML reports with an evidence manifest and integrity
+  verification (Phase 8, part 1).
+- Reports view and PDF reports (Phase 8, part 2).
 - Navigation between findings, records, connections and packets (Phase 7,
   part 2).
 - Project foundation (Phase 1): `src/` layout, `pyproject.toml`, dev setup script.

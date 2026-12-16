@@ -49,6 +49,7 @@ possible they are kept, never silently picked from.
 - 🚩 **Five detection rules** (retries, port scans, unusual DNS, periodic connections, volume), each with its reason, limitations and evidence
 - 🧵 **Correlated timeline** with filters by time, address, protocol and type
 - 🔗 **Jumps between views**: from a finding or record to its connections and frames, and back
+- 📄 **Reports** in HTML, JSON and PDF, with an evidence manifest and integrity check
 - 🙈 **Secret masking**: URL parameter values are hidden before anything is stored
 - ⏱️ **Responsive UI**: analysis runs in the background and can be cancelled
 
@@ -57,6 +58,7 @@ possible they are kept, never silently picked from.
 <img src="docs/images/connections.png" alt="Zeek connections view with protocol details" width="440">
 <img src="docs/images/findings.png" alt="Detection finding with its reason, limitations and supporting records" width="440">
 <img src="docs/images/dns.png" alt="DNS view with capture summaries and search" width="440">
+<img src="docs/images/reports.png" alt="Reports view with evidence, formats and the analyst's statement" width="440">
 </div>
 
 ## ⚙️ How it works
@@ -108,8 +110,8 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\setup_dev.ps1 -Dat
 - [x] Detection rules NET-001 … NET-005
 - [x] Dedicated DNS, HTTP and TLS views, packet and connection filters
 - [x] Navigation between findings, records and packets
-- [ ] **HTML, JSON and PDF reports** ← *next*
-- [ ] Packaging and v0.1.0
+- [x] HTML, JSON and PDF reports
+- [ ] **Packaging and v0.1.0** ← *next*
 
 ## 🧭 Principles
 

@@ -7,6 +7,7 @@ from PySide6.QtWidgets import QComboBox, QHBoxLayout, QLabel, QPushButton, QWidg
 
 from netforensics.core.errors import NetForensicsError
 from netforensics.core.evidence.service import EvidenceService
+from netforensics.core.formatting import endpoint_text, time_text
 from netforensics.core.models import Case
 from netforensics.core.navigation import NavigationService
 from netforensics.core.protocols import PROTOCOLS, ProtocolPage, ProtocolService
@@ -18,7 +19,7 @@ from netforensics.desktop.views.common import (
     selectable_label,
     view_layout,
 )
-from netforensics.desktop.views.run_view import PAGE_SIZE, endpoint_text, time_text
+from netforensics.desktop.views.run_view import PAGE_SIZE
 from netforensics.desktop.workers.task import BackgroundTask
 
 

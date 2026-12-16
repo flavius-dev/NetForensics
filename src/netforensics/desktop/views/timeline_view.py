@@ -8,6 +8,7 @@ from PySide6.QtWidgets import QComboBox, QHBoxLayout, QLabel, QLineEdit, QPushBu
 from netforensics.core.errors import NetForensicsError
 from netforensics.core.evidence.service import EvidenceService
 from netforensics.core.filters import parse_utc
+from netforensics.core.formatting import endpoint_text, time_text
 from netforensics.core.models import Case
 from netforensics.core.navigation import NavigationService
 from netforensics.core.timeline import (
@@ -21,7 +22,7 @@ from netforensics.desktop.views.common import (
     selectable_label,
     view_layout,
 )
-from netforensics.desktop.views.run_view import PAGE_SIZE, endpoint_text, time_text
+from netforensics.desktop.views.run_view import PAGE_SIZE
 from netforensics.desktop.workers.task import BackgroundTask
 from netforensics.storage.repositories.stats_repository import SEVERITY_LEVELS
 from netforensics.storage.repositories.timeline_repository import TimelineFilter

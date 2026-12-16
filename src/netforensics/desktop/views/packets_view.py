@@ -7,9 +7,10 @@ from PySide6.QtWidgets import QWidget
 from netforensics.core.analysis import AnalysisService
 from netforensics.core.evidence.service import EvidenceService
 from netforensics.core.filters import RecordFilter
+from netforensics.core.formatting import endpoint_text, time_text
 from netforensics.core.models import AnalysisRun, Packet
 from netforensics.core.navigation import NavigationService, Target
-from netforensics.desktop.views.run_view import PAGE_SIZE, RunView, endpoint_text, time_text
+from netforensics.desktop.views.run_view import PAGE_SIZE, RunView
 
 
 class PacketsView(RunView):

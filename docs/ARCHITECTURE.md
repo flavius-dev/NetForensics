@@ -14,7 +14,7 @@ core/     (forensic engine)     -> cases, evidence, audit, engines (TShark, Zeek
                                     analysis; no Qt
                                     PLANNED: normalization, correlation,
                                     timeline, detection
-reporting/                      -> PLANNED (Phase 8)
+reporting/                      reports: collect, JSON, HTML, manifest (no Qt); PDF in desktop/
 ```
 
 Rules: the forensic engine and storage never import Qt, so they are testable
@@ -232,3 +232,23 @@ paging keeps working, and the analyst can clear it. Links come from stored
 evidence and correlations. Where none exists (connection to packets, packet to
 connection-based findings), records are matched by endpoints and time and the
 view says so. Only completed runs are linked.
+
+## Reports
+
+`reporting/service.py` verifies the originals, then reads everything from one
+database snapshot. The report has a `content` part, which depends only on stored
+results and the integrity check, and a `generation` part (time, version, audit
+chain state, the analyst's statement). `content_sha256` is the SHA-256 of
+`json.dumps(content, sort_keys=True, separators=(",", ":"))`; the JSON writer
+produces exactly that while streaming the timeline.
+
+Files are written to a hidden folder under `<data_dir>/reports/<case_id>/` that
+is renamed when complete. `manifest.json` lists evidence and file hashes, and the
+audit entry `report.generated` records the hash of the manifest. Captured text is
+escaped, control and direction-changing characters are shown as codes, and the
+page forbids scripts and external resources. Only file names appear, not local
+folders.
+
+PDF needs Qt, so the report service takes a renderer: `desktop/pdf_report.py`
+lays out the HTML page on the worker thread. Text may wrap anywhere, so long
+unbroken values stay on the page.

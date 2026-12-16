@@ -27,6 +27,7 @@ from netforensics.core.models import Case
 from netforensics.core.navigation import NavigationService, Target
 from netforensics.core.protocols import ProtocolService
 from netforensics.core.timeline import TimelineService
+from netforensics.desktop.pdf_report import render_pdf
 from netforensics.desktop.views.audit_view import AuditView
 from netforensics.desktop.views.cases_view import CasesView
 from netforensics.desktop.views.connections_view import ConnectionsView
@@ -36,8 +37,10 @@ from netforensics.desktop.views.findings_view import FindingsView
 from netforensics.desktop.views.packets_view import PacketsView
 from netforensics.desktop.views.planned_view import PlannedView
 from netforensics.desktop.views.protocol_view import ProtocolView
+from netforensics.desktop.views.reports_view import ReportsView
 from netforensics.desktop.views.timeline_view import TimelineView
 from netforensics.desktop.windows.geometry import initial_window_geometry
+from netforensics.reporting.service import ReportService
 from netforensics.storage.repositories.stats_repository import DashboardStats, StatsRepository
 
 
@@ -133,6 +136,8 @@ class MainWindow(QMainWindow):
             key: ProtocolView(key, evidence, protocols, timeline, navigation)
             for key in ("dns", "http", "tls")
         }
+        reports = ReportService(context.database, settings.reports_dir, render_pdf)
+        self.reports_view = ReportsView(evidence, reports)
         self.audit_view = AuditView(AuditService(context.database))
         views: dict[str, QWidget] = {
             "dashboard": self.dashboard,
@@ -143,6 +148,7 @@ class MainWindow(QMainWindow):
             "timeline": self.timeline_view,
             "findings": self.findings_view,
             **self.protocol_views,
+            "reports": self.reports_view,
             "audit": self.audit_view,
         }
         for section in SECTIONS:
@@ -163,6 +169,7 @@ class MainWindow(QMainWindow):
             view.navigation_bar.requested.connect(self.navigate)
         self.evidence_view.data_changed.connect(self.dashboard.refresh)
         self.findings_view.data_changed.connect(self.dashboard.refresh)
+        self.reports_view.data_changed.connect(self.dashboard.refresh)
 
         sidebar_layout.addWidget(self.navigation)
         layout.addWidget(sidebar)
@@ -198,10 +205,12 @@ class MainWindow(QMainWindow):
         self.findings_view.set_case(case)
         for view in self.protocol_views.values():
             view.set_case(case)
+        self.reports_view.set_case(case)
         self.dashboard.set_active_case(case.name if case else None)
 
     def closeEvent(self, event: QCloseEvent) -> None:
         self.evidence_view.shutdown()
+        self.reports_view.shutdown()
         self.audit_view.shutdown()
         self.dashboard.shutdown()
         self.timeline_view.shutdown()
