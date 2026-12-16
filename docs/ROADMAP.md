@@ -145,6 +145,14 @@ each takes 6.5 s to lay out as PDF and pauses the window for about 4 s.
   TShark and Zeek analysis, detection and all three report formats.
 - Not checked: another computer. The program is not signed.
 
+## v0.2.0 (in progress)
+
+- **Part 1, done:** Settings screen (tool paths with a version test, WSL distribution,
+  data folder, log level, detection thresholds); original application icon for the
+  window, taskbar and executable (`scripts/make_icon.py`).
+- Part 2: new visual design (dark and light themes, icon sidebar, activity chart).
+- Part 3: code quality scan clean-up, new screenshots, new archive, documentation.
+
 ## Fixed after Phase 1
 
 - Windows dark mode no longer leaks into Fusion widgets (explicit light `QPalette`).
@@ -153,7 +161,6 @@ each takes 6.5 s to lay out as PDF and pauses the window for about 4 s.
 
 ## Known limitations / open items
 
-- No Settings UI yet (edit `settings.json` or use env vars); not assigned to a phase.
 - Only capture headers are validated at import; record-level damage appears as a failed analysis.
 - Analysis is slow and storage heavy for large captures (see Phase 3 measurements).
 - The partial rows of an interrupted analysis stay in the database.

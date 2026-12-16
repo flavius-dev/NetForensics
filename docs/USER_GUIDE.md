@@ -10,6 +10,14 @@ includes `demo.pcap`; from source, create it:
 .\.venv\Scripts\python.exe scripts\make_demo.py D:\demo.pcap
 ```
 
+## Settings
+
+The **Settings** screen edits `settings.json`: the data folder, the log level, where
+TShark and Zeek are, and the detection thresholds. **Test TShark** and **Test Zeek**
+run the program and show its version. **Save** checks every value first; changes take
+effect the next time the application starts. A greyed-out field is set by an
+environment variable. A new data folder starts empty: existing cases are not moved.
+
 ## 1. Case and evidence
 
 1. **Cases** > **New case…**, then **Set as active**. Everything else works on

@@ -52,7 +52,7 @@ labelled so, or `ambiguous` if several connections share those endpoints then.
 
 ## Changing thresholds
 
-In `settings.json`, only the values to override:
+Use the **Settings** screen, or put in `settings.json` only the values to override:
 
 ```json
 { "detection": { "NET-002": { "min_ports": 50 }, "NET-003": { "min_queries": 500 } } }

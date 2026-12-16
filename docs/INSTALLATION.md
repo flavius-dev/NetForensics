@@ -49,7 +49,7 @@ Start the application:
 - Settings: `%APPDATA%\NetForensics\settings.json`
 - Data (database, logs, temp, reports): the configured `data_dir`
 
-Example `settings.json`:
+The **Settings** screen in the application edits this file. Example `settings.json`:
 
 ```json
 { "data_dir": "D:\\NetForensicsData", "log_level": "INFO" }

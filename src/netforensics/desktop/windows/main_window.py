@@ -38,6 +38,7 @@ from netforensics.desktop.views.packets_view import PacketsView
 from netforensics.desktop.views.planned_view import PlannedView
 from netforensics.desktop.views.protocol_view import ProtocolView
 from netforensics.desktop.views.reports_view import ReportsView
+from netforensics.desktop.views.settings_view import SettingsView
 from netforensics.desktop.views.timeline_view import TimelineView
 from netforensics.desktop.windows.geometry import initial_window_geometry
 from netforensics.reporting.service import ReportService
@@ -140,6 +141,7 @@ class MainWindow(QMainWindow):
         reports = ReportService(context.database, settings.reports_dir, renderer)
         self.reports_view = ReportsView(evidence, reports)
         self.audit_view = AuditView(AuditService(context.database))
+        self.settings_view = SettingsView(settings.settings_file, context.env)
         views: dict[str, QWidget] = {
             "dashboard": self.dashboard,
             "cases": self.cases_view,
@@ -151,6 +153,7 @@ class MainWindow(QMainWindow):
             **self.protocol_views,
             "reports": self.reports_view,
             "audit": self.audit_view,
+            "settings": self.settings_view,
         }
         for section in SECTIONS:
             self.navigation.addItem(section.title)
@@ -210,6 +213,7 @@ class MainWindow(QMainWindow):
         self.dashboard.set_active_case(case.name if case else None)
 
     def closeEvent(self, event: QCloseEvent) -> None:
+        self.settings_view.shutdown()
         self.evidence_view.shutdown()
         self.reports_view.shutdown()
         self.audit_view.shutdown()

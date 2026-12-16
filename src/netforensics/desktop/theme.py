@@ -2,7 +2,11 @@
 
 from __future__ import annotations
 
+from pathlib import Path
+
 from PySide6.QtGui import QColor, QPalette
+
+ICON_PATH = Path(__file__).parent / "resources" / "netforensics.ico"
 
 _PALETTE_COLORS: dict[QPalette.ColorRole, str] = {
     QPalette.ColorRole.Window: "#f4f6f8",

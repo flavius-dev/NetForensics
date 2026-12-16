@@ -115,7 +115,7 @@ def default_data_dir(env: Mapping[str, str] | None = None) -> Path:
     return Path(base) / APP_DIR_NAME.lower()
 
 
-def _read_settings_file(path: Path) -> dict[str, Any]:
+def read_settings_file(path: Path) -> dict[str, Any]:
     if not path.exists():
         return {}
     try:
@@ -136,7 +136,7 @@ def _read_settings_file(path: Path) -> dict[str, Any]:
     return raw
 
 
-def _validate_data_dir(value: Any, source: str) -> Path:
+def validate_data_dir(value: Any, source: str) -> Path:
     if not isinstance(value, str) or not value.strip():
         raise ConfigError(f"data_dir from {source} must be a non-empty string")
     path = Path(value.strip()).expanduser()
@@ -147,7 +147,7 @@ def _validate_data_dir(value: Any, source: str) -> Path:
     return path
 
 
-def _validate_log_level(value: Any, source: str) -> str:
+def validate_log_level(value: Any, source: str) -> str:
     if not isinstance(value, str) or value.upper() not in VALID_LOG_LEVELS:
         raise ConfigError(
             f"log_level from {source} must be one of {', '.join(VALID_LOG_LEVELS)}, got: {value!r}"
@@ -155,7 +155,7 @@ def _validate_log_level(value: Any, source: str) -> str:
     return value.upper()
 
 
-def _validate_tool_path(value: Any, source: str) -> Path:
+def validate_tool_path(value: Any, source: str) -> Path:
     # Existence is checked when the tool is used, so a missing tool never
     # prevents the application from starting.
     if not isinstance(value, str) or not value.strip():
@@ -166,13 +166,13 @@ def _validate_tool_path(value: Any, source: str) -> Path:
     return path
 
 
-def _validate_zeek_path(value: Any, source: str) -> str:
+def validate_zeek_path(value: Any, source: str) -> str:
     if not isinstance(value, str) or not value.startswith("/"):
         raise ConfigError(f"zeek_path from {source} must be an absolute Linux path, got: {value!r}")
     return value
 
 
-def _validate_distro(value: Any, source: str) -> str:
+def validate_distro(value: Any, source: str) -> str:
     if not isinstance(value, str) or not _DISTRO_NAME.fullmatch(value):
         raise ConfigError(f"zeek_distro from {source} is not a valid distribution name: {value!r}")
     return value
@@ -185,39 +185,39 @@ def load_settings(
     """Load and validate settings. Does not create any directory."""
     env = os.environ if env is None else env
     settings_file = settings_file or default_config_dir(env) / SETTINGS_FILE_NAME
-    file_values = _read_settings_file(settings_file)
+    file_values = read_settings_file(settings_file)
 
     if env.get(ENV_DATA_DIR):
-        data_dir = _validate_data_dir(env[ENV_DATA_DIR], f"${ENV_DATA_DIR}")
+        data_dir = validate_data_dir(env[ENV_DATA_DIR], f"${ENV_DATA_DIR}")
     elif "data_dir" in file_values:
-        data_dir = _validate_data_dir(file_values["data_dir"], str(settings_file))
+        data_dir = validate_data_dir(file_values["data_dir"], str(settings_file))
     else:
         data_dir = default_data_dir(env)
 
     if env.get(ENV_LOG_LEVEL):
-        log_level = _validate_log_level(env[ENV_LOG_LEVEL], f"${ENV_LOG_LEVEL}")
+        log_level = validate_log_level(env[ENV_LOG_LEVEL], f"${ENV_LOG_LEVEL}")
     elif "log_level" in file_values:
-        log_level = _validate_log_level(file_values["log_level"], str(settings_file))
+        log_level = validate_log_level(file_values["log_level"], str(settings_file))
     else:
         log_level = "INFO"
 
     tshark_path = None
     if env.get(ENV_TSHARK_PATH):
-        tshark_path = _validate_tool_path(env[ENV_TSHARK_PATH], f"${ENV_TSHARK_PATH}")
+        tshark_path = validate_tool_path(env[ENV_TSHARK_PATH], f"${ENV_TSHARK_PATH}")
     elif "tshark_path" in file_values:
-        tshark_path = _validate_tool_path(file_values["tshark_path"], str(settings_file))
+        tshark_path = validate_tool_path(file_values["tshark_path"], str(settings_file))
 
     zeek_path = DEFAULT_ZEEK_PATH
     if env.get(ENV_ZEEK_PATH):
-        zeek_path = _validate_zeek_path(env[ENV_ZEEK_PATH], f"${ENV_ZEEK_PATH}")
+        zeek_path = validate_zeek_path(env[ENV_ZEEK_PATH], f"${ENV_ZEEK_PATH}")
     elif "zeek_path" in file_values:
-        zeek_path = _validate_zeek_path(file_values["zeek_path"], str(settings_file))
+        zeek_path = validate_zeek_path(file_values["zeek_path"], str(settings_file))
 
     zeek_distro = None
     if env.get(ENV_ZEEK_DISTRO):
-        zeek_distro = _validate_distro(env[ENV_ZEEK_DISTRO], f"${ENV_ZEEK_DISTRO}")
+        zeek_distro = validate_distro(env[ENV_ZEEK_DISTRO], f"${ENV_ZEEK_DISTRO}")
     elif "zeek_distro" in file_values:
-        zeek_distro = _validate_distro(file_values["zeek_distro"], str(settings_file))
+        zeek_distro = validate_distro(file_values["zeek_distro"], str(settings_file))
 
     detection = DetectionThresholds()
     if "detection" in file_values:

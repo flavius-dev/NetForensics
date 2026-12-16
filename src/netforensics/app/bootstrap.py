@@ -7,9 +7,10 @@ app, by tests and (later) by command-line tools.
 from __future__ import annotations
 
 import logging
+import os
 import platform
 from collections.abc import Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 
 from netforensics import APP_NAME, __version__
@@ -28,6 +29,8 @@ class AppContext:
     database: Database
     schema_version: int
     log_file: Path
+    env: Mapping[str, str] = field(default_factory=lambda: os.environ)
+    """The environment the settings were resolved from."""
 
 
 def bootstrap(
@@ -62,4 +65,5 @@ def bootstrap(
         database=database,
         schema_version=schema_version,
         log_file=log_file,
+        env=os.environ if env is None else env,
     )

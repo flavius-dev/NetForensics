@@ -23,6 +23,7 @@ executable = EXE(
     exclude_binaries=True,
     name="NetForensics",
     console=False,
+    icon=str(root / "src" / "netforensics" / "desktop" / "resources" / "netforensics.ico"),
     upx=False,
 )
 COLLECT(executable, analysis.binaries, analysis.datas, name="NetForensics", upx=False)
