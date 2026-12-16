@@ -5,6 +5,16 @@ versions follow Semantic Versioning.
 
 ## [Unreleased]
 
+## [0.2.2] - 2026-12-17
+
+### Fixed
+- A Zeek timestamp with more than nine decimals, or written with an exponent,
+  failed the whole Zeek analysis. Such times occur in captures whose clock
+  starts near 1970.
+
+### Added
+- Evaluation of the detection rules on public captures (`docs/EVALUATION.md`).
+
 ## [0.2.1] - 2026-12-16
 
 ### Changed

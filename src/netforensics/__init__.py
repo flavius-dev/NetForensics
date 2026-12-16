@@ -3,4 +3,4 @@
 __all__ = ["APP_NAME", "__version__"]
 
 APP_NAME = "NetForensics"
-__version__ = "0.2.1"
+__version__ = "0.2.2"

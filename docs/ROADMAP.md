@@ -179,6 +179,10 @@ each takes 6.5 s to lay out as PDF and pauses the window for about 4 s.
 - Fixed: a Zeek timestamp with more than nine decimals failed the whole Zeek analysis
   (found by the evaluation on a capture whose times start near 1970).
 
+## v0.2.2
+
+- The Zeek timestamp fix above. Detection rules are unchanged.
+
 ## Fixed after Phase 1
 
 - Windows dark mode no longer leaks into Fusion widgets (explicit light `QPalette`).
