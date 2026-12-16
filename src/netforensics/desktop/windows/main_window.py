@@ -24,6 +24,7 @@ from netforensics.core.detection.service import DetectionService
 from netforensics.core.engines.zeek import locate_zeek
 from netforensics.core.evidence.service import EvidenceService
 from netforensics.core.models import Case
+from netforensics.core.navigation import NavigationService, Target
 from netforensics.core.protocols import ProtocolService
 from netforensics.core.timeline import TimelineService
 from netforensics.desktop.views.audit_view import AuditView
@@ -120,15 +121,17 @@ class MainWindow(QMainWindow):
             zeek_factory=lambda: locate_zeek(settings.zeek_path, settings.zeek_distro),
         )
         detection = DetectionService(context.database, settings.detection)
+        navigation = NavigationService(context.database)
         self.evidence_view = EvidenceView(evidence, analysis, detection)
-        self.findings_view = FindingsView(evidence, detection)
-        self.packets_view = PacketsView(evidence, analysis)
-        self.connections_view = ConnectionsView(evidence, analysis)
+        self.findings_view = FindingsView(evidence, detection, navigation)
+        self.packets_view = PacketsView(evidence, analysis, navigation)
+        self.connections_view = ConnectionsView(evidence, analysis, navigation)
         timeline = TimelineService(context.database)
-        self.timeline_view = TimelineView(evidence, timeline)
+        self.timeline_view = TimelineView(evidence, timeline, navigation)
         protocols = ProtocolService(context.database)
         self.protocol_views = {
-            key: ProtocolView(key, evidence, protocols, timeline) for key in ("dns", "http", "tls")
+            key: ProtocolView(key, evidence, protocols, timeline, navigation)
+            for key in ("dns", "http", "tls")
         }
         self.audit_view = AuditView(AuditService(context.database))
         views: dict[str, QWidget] = {
@@ -150,6 +153,14 @@ class MainWindow(QMainWindow):
             self.stack.addWidget(view)
 
         self.cases_view.active_case_changed.connect(self._set_active_case)
+        for view in (
+            self.packets_view,
+            self.connections_view,
+            self.timeline_view,
+            self.findings_view,
+            *self.protocol_views.values(),
+        ):
+            view.navigation_bar.requested.connect(self.navigate)
         self.evidence_view.data_changed.connect(self.dashboard.refresh)
         self.findings_view.data_changed.connect(self.dashboard.refresh)
 
@@ -172,6 +183,12 @@ class MainWindow(QMainWindow):
         refresh = getattr(self.stack.widget(row), "refresh", None)
         if refresh is not None:
             refresh()
+
+    def navigate(self, target: Target) -> None:
+        """Switch to the view a navigation button leads to."""
+        row = [section.key for section in SECTIONS].index(target.section)
+        self.navigation.setCurrentRow(row)
+        self.stack.widget(row).open(target)
 
     def _set_active_case(self, case: Case | None) -> None:
         self.evidence_view.set_case(case)

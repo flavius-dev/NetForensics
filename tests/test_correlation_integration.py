@@ -13,6 +13,7 @@ from netforensics.core.detection.service import DetectionService
 from netforensics.core.evidence.service import EvidenceService
 from netforensics.core.filters import RecordFilter
 from netforensics.core.models import RunStatus
+from netforensics.core.navigation import NavigationService
 from netforensics.core.protocols import ProtocolService
 from netforensics.core.timeline import TimelineService
 from netforensics.storage.database import Database
@@ -89,3 +90,27 @@ def test_real_engines_fill_the_protocol_views(database: Database, tmp_path: Path
     run = next(r for r in analysis.list_runs(item.evidence_id) if r.engine == "tshark")
     web = analysis.packet_page(run.run_id, RecordFilter(protocol="tcp", port=80), 0, 50)
     assert web and all(":tcp" in p.protocols for p in web)
+
+
+def test_real_engines_navigate_from_a_scan_to_its_syn_frame(
+    database: Database, tmp_path: Path
+) -> None:
+    case = CaseService(database).create("case")
+    capture = tmp_path / "scan.pcap"
+    capture.write_bytes(cf.capture_of(*(cf.tcp(41000 + i, 1000 + i) for i in range(25))))
+    item = EvidenceService(database).import_evidence(case.case_id, capture)
+    analysis = AnalysisService(database, tmp_path / "temp")
+    analysis.analyze_and_correlate(item.evidence_id)
+    detection = DetectionService(database)
+    detection.run(item.evidence_id)
+    [finding] = detection.report(item.evidence_id).findings
+    navigation = NavigationService(database)
+
+    [to_connections] = navigation.from_finding(finding.finding_id)
+    connections = analysis.connection_page(to_connections.run_id, to_connections.filters, 0, 100)
+    [to_packets] = navigation.from_connection(connections[6].connection_id)
+    packets = analysis.packet_page(to_packets.run_id, to_packets.filters, 0, 10)
+
+    assert len(connections) == 25 and [p.frame_number for p in packets] == [7]
+    [back] = navigation.from_packet(to_packets.run_id, item.evidence_id, 7)
+    assert back.finding_ids == (finding.finding_id,)

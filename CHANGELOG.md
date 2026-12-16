@@ -6,6 +6,8 @@ versions follow Semantic Versioning.
 ## [Unreleased]
 
 ### Added
+- Navigation between findings, records, connections and packets (Phase 7,
+  part 2).
 - Project foundation (Phase 1): `src/` layout, `pyproject.toml`, dev setup script.
 - Settings loader with validation and environment overrides.
 - Rotating JSON-lines logging.

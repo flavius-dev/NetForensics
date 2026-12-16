@@ -11,7 +11,7 @@ Last updated: 2026-12-16
 | 4 | Zeek integration (WSL2 on Windows), log parsing, normalization | **Done** (awaiting owner review) |
 | 5 | Unified events, correlation, timeline, provenance | **Done** (awaiting owner review) |
 | 6 | Detection engine, NET-001 … NET-005 with positive/negative tests | **Done** (awaiting owner review) |
-| 7 | Analysis UI: packets, connections, DNS, HTTP, TLS, timeline, findings | **In progress** (part 1 of 2 done) |
+| 7 | Analysis UI: packets, connections, DNS, HTTP, TLS, timeline, findings | **Done** (awaiting owner review) |
 | 8 | Reports: HTML, JSON, PDF, evidence manifest | Planned |
 | 9 | Quality, security review, packaging, v0.1.0 release | Planned |
 
@@ -89,7 +89,16 @@ analysis, correlation and detection together 62 s.
 Measured with 201,000 synthetic packets: protocol views open in 0.2–0.4 s,
 filtered packet lists in about 0.2 s.
 
-Part 2: navigation between findings, rows, connections and packets.
+## Phase 7, part 2 — delivered
+
+- Jumps between views: finding to its connections or frames; DNS, HTTP, TLS and
+  Timeline rows to their connection and frames; connection to its packets;
+  packet to the findings that include it.
+- A jump restricts the target view to the linked records, says how they were
+  matched and offers "Show all".
+
+Measured with 201,200 synthetic packets: full analysis 64 s; jumps 0.1–0.3 s,
+0.5 s when a connection has 40,000 packets.
 
 ## Fixed after Phase 1
 
@@ -104,6 +113,10 @@ Part 2: navigation between findings, rows, connections and packets.
 - Analysis is slow and storage heavy for large captures (see Phase 3 measurements).
 - A run interrupted by a crash stays `running`, with its partial rows.
 - Packet Explorer filters do not search the Info text.
+- Jumps lead only to completed analyses. A connection's packets are matched by
+  endpoints and time, and are marked ambiguous when connections overlap.
+- A jump carries at most 500 linked records or frames.
+- A finding based on connections reaches its frames through those connections.
 - Certificates are listed on their own rows too, without addresses, so an IP
   filter hides them.
 - Moved or renamed originals cannot be relinked.

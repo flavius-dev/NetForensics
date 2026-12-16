@@ -17,7 +17,7 @@ _VALUES = attrgetter(*_NAMES)
 
 
 def _conditions(filters: RecordFilter) -> tuple[str, list[object]]:
-    return where(
+    sql, values = where(
         (
             (filters.ip, "(+src_ip = ? OR +dst_ip = ?)"),
             (filters.port, "(src_port = ? OR dst_port = ?)"),
@@ -26,8 +26,17 @@ def _conditions(filters: RecordFilter) -> tuple[str, list[object]]:
             (filters.state, "upper(conn_state) = upper(?)"),
             (filters.start_ns, "ts_start_ns >= ?"),
             (filters.end_ns, "ts_start_ns <= ?"),
+            (
+                filters.finding_id,
+                "connection_id IN (SELECT connection_id FROM finding_evidence "
+                "WHERE finding_id = ?)",
+            ),
         )
     )
+    if filters.ids is not None:
+        sql += f" AND connection_id IN ({', '.join('?' * len(filters.ids))})"
+        values += filters.ids
+    return sql, values
 
 
 class ConnectionRepository:

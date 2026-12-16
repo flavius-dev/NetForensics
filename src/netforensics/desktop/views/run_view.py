@@ -12,8 +12,10 @@ from netforensics.core.errors import NetForensicsError
 from netforensics.core.evidence.service import EvidenceService
 from netforensics.core.filters import RecordFilter
 from netforensics.core.models import AnalysisRun, Case, RunStatus
+from netforensics.core.navigation import NavigationService, Target
 from netforensics.desktop.views.common import (
     FilterBar,
+    NavigationBar,
     RecordTable,
     selectable_label,
     view_layout,
@@ -57,11 +59,14 @@ class RunView(QWidget):
         filter_fields: list[tuple[str, str, str]],
         evidence: EvidenceService,
         analysis: AnalysisService,
+        navigation: NavigationService,
         parent: QWidget | None = None,
     ) -> None:
         super().__init__(parent)
         self._evidence = evidence
         self._analysis = analysis
+        self._navigation = navigation
+        self._restriction: Target | None = None
         self._case: Case | None = None
         self._runs: dict[str, AnalysisRun] = {}
         self._offset = 0
@@ -77,6 +82,9 @@ class RunView(QWidget):
         self.run_combo = QComboBox()
         self.evidence_combo.currentIndexChanged.connect(self._load_runs)
         self.run_combo.currentIndexChanged.connect(self._run_changed)
+        # ``activated`` is the analyst's own choice, not a refresh.
+        self.evidence_combo.activated.connect(lambda _: self._set_restriction(None))
+        self.run_combo.activated.connect(lambda _: self._set_restriction(None))
         for text, combo in (("Evidence", self.evidence_combo), ("Analysis", self.run_combo)):
             selectors.addWidget(QLabel(text))
             selectors.addWidget(combo, 1)
@@ -84,6 +92,16 @@ class RunView(QWidget):
         self.filters = FilterBar(filter_fields)
         self.filters.applied.connect(lambda: self.show_page(0))
         root.addWidget(self.filters)
+
+        restriction = QHBoxLayout()
+        self.restriction_label = selectable_label()
+        self.show_all_button = QPushButton("Show all")
+        self.show_all_button.clicked.connect(lambda: self._set_restriction(None))
+        restriction.addWidget(self.restriction_label, 1)
+        restriction.addWidget(self.show_all_button)
+        root.addLayout(restriction)
+        self.restriction_label.hide()
+        self.show_all_button.hide()
 
         self.run_label = selectable_label()
         root.addWidget(self.run_label)
@@ -106,6 +124,8 @@ class RunView(QWidget):
 
         self.details_label = selectable_label()
         root.addWidget(self.details_label)
+        self.navigation_bar = NavigationBar()
+        root.addWidget(self.navigation_bar)
 
     # -- provided by subclasses -------------------------------------------
 
@@ -123,11 +143,37 @@ class RunView(QWidget):
     def _details(self, run_id: str, key: str) -> list[str]:
         raise NotImplementedError
 
+    def _targets(self, run: AnalysisRun, key: str) -> list[Target]:
+        raise NotImplementedError
+
     # -- behaviour ----------------------------------------------------------
 
     def set_case(self, case: Case | None) -> None:
         self._case = case
+        self._set_restriction(None, reload=False)
         self.refresh()
+
+    def open(self, target: Target) -> None:
+        """Show only the records ``target`` selects."""
+        self.filters.blockSignals(True)
+        self.filters.clear()
+        self.filters.blockSignals(False)
+        for combo, value in (
+            (self.evidence_combo, target.evidence_id),
+            (self.run_combo, target.run_id),
+        ):
+            index = combo.findData(value)
+            if index >= 0:
+                combo.setCurrentIndex(index)
+        self._set_restriction(target)
+
+    def _set_restriction(self, target: Target | None, reload: bool = True) -> None:
+        self._restriction = target
+        self.restriction_label.setText(f"Showing only {target.label}" if target else "")
+        self.restriction_label.setVisible(target is not None)
+        self.show_all_button.setVisible(target is not None)
+        if reload:
+            self.show_page(0)
 
     def refresh(self) -> None:
         items = self._evidence.list_for_case(self._case.case_id) if self._case else []
@@ -196,6 +242,8 @@ class RunView(QWidget):
         except NetForensicsError as exc:
             self.run_label.setText(str(exc))
             return
+        if self._restriction and self._restriction.filters:
+            filters = filters.restricted_to(self._restriction.filters)
 
         def load(_progress: object, _cancelled: object) -> tuple:
             total = self._count(run.run_id, filters)
@@ -232,6 +280,8 @@ class RunView(QWidget):
             text = "This analysis is still running or was interrupted; results are incomplete."
         self.run_label.setText(text)
         self._show(rows, total, offset)
+        if self._restriction and len(rows) == 1:
+            self.table.selectRow(0)
 
     def _failed(self, message: str) -> None:
         if not self._next_request():
@@ -252,8 +302,10 @@ class RunView(QWidget):
         key = self.table.selected_key()
         if run is None or key is None or key not in self._records:
             self.details_label.clear()
+            self.navigation_bar.set_targets([])
             return
         self.details_label.setText("\n".join(self._details(run.run_id, key)[:20]))
+        self.navigation_bar.set_targets(self._targets(run, key))
 
     def shutdown(self) -> None:
         self._pending = None

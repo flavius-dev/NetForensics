@@ -19,6 +19,7 @@ from PySide6.QtWidgets import (
 )
 
 from netforensics.core.filters import RecordFilter, parse_filter
+from netforensics.core.navigation import Target
 
 _KEY_ROLE = Qt.ItemDataRole.UserRole
 
@@ -82,6 +83,33 @@ class FilterBar(QWidget):
         for edit in self.edits.values():
             edit.clear()
         self.applied.emit()
+
+
+class NavigationBar(QWidget):
+    """Buttons leading from the selected record to related ones."""
+
+    requested = Signal(object)
+    """A ``Target``."""
+
+    def __init__(self, parent: QWidget | None = None) -> None:
+        super().__init__(parent)
+        self._layout = QHBoxLayout(self)
+        self._layout.setContentsMargins(0, 0, 0, 0)
+        self._layout.addStretch(1)
+        self.buttons: list[QPushButton] = []
+
+    def set_targets(self, targets: Sequence[Target]) -> None:
+        for button in self.buttons:
+            self._layout.removeWidget(button)
+            button.hide()
+            button.deleteLater()
+        self.buttons = []
+        for position, target in enumerate(targets):
+            button = QPushButton(target.button)
+            button.setToolTip(target.label)
+            button.clicked.connect(lambda _=False, t=target: self.requested.emit(t))
+            self._layout.insertWidget(position, button)
+            self.buttons.append(button)
 
 
 class RecordTable(QTableWidget):

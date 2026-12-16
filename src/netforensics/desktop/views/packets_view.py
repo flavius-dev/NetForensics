@@ -7,7 +7,8 @@ from PySide6.QtWidgets import QWidget
 from netforensics.core.analysis import AnalysisService
 from netforensics.core.evidence.service import EvidenceService
 from netforensics.core.filters import RecordFilter
-from netforensics.core.models import Packet
+from netforensics.core.models import AnalysisRun, Packet
+from netforensics.core.navigation import NavigationService, Target
 from netforensics.desktop.views.run_view import PAGE_SIZE, RunView, endpoint_text, time_text
 
 
@@ -19,6 +20,7 @@ class PacketsView(RunView):
         self,
         evidence: EvidenceService,
         analysis: AnalysisService,
+        navigation: NavigationService,
         parent: QWidget | None = None,
     ) -> None:
         super().__init__(
@@ -36,6 +38,7 @@ class PacketsView(RunView):
             ],
             evidence,
             analysis,
+            navigation,
             parent,
         )
         self.refresh()
@@ -56,6 +59,9 @@ class PacketsView(RunView):
             "" if p.frame_length is None else str(p.frame_length),
             p.info or "",
         ]
+
+    def _targets(self, run: AnalysisRun, key: str) -> list[Target]:
+        return self._navigation.from_packet(run.run_id, run.evidence_id, int(key))
 
     def _details(self, run_id: str, key: str) -> list[str]:
         packet = self._records[key]

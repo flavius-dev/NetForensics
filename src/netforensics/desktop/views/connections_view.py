@@ -7,7 +7,8 @@ from PySide6.QtWidgets import QWidget
 from netforensics.core.analysis import AnalysisService
 from netforensics.core.evidence.service import EvidenceService
 from netforensics.core.filters import RecordFilter
-from netforensics.core.models import Connection
+from netforensics.core.models import AnalysisRun, Connection
+from netforensics.core.navigation import NavigationService, Target
 from netforensics.desktop.views.run_view import PAGE_SIZE, RunView, endpoint_text, time_text
 
 
@@ -23,6 +24,7 @@ class ConnectionsView(RunView):
         self,
         evidence: EvidenceService,
         analysis: AnalysisService,
+        navigation: NavigationService,
         parent: QWidget | None = None,
     ) -> None:
         super().__init__(
@@ -52,6 +54,7 @@ class ConnectionsView(RunView):
             ],
             evidence,
             analysis,
+            navigation,
             parent,
         )
         self.refresh()
@@ -74,6 +77,9 @@ class ConnectionsView(RunView):
             _number(c.orig_bytes),
             _number(c.resp_bytes),
         ]
+
+    def _targets(self, run: AnalysisRun, key: str) -> list[Target]:
+        return self._navigation.from_connection(int(key))
 
     def _details(self, run_id: str, key: str) -> list[str]:
         item = self._records[key]

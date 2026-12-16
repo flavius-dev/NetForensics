@@ -9,7 +9,12 @@ from operator import attrgetter
 
 from netforensics.core.filters import RecordFilter
 from netforensics.core.models import Packet
-from netforensics.storage.repositories.filtering import like_pattern, where
+from netforensics.storage.repositories.filtering import (
+    SAME_ENDPOINTS,
+    both_ways,
+    like_pattern,
+    where,
+)
 
 _NAMES = tuple(f.name for f in fields(Packet))
 _COLUMNS = ", ".join(_NAMES)
@@ -30,6 +35,13 @@ def _conditions(filters: RecordFilter) -> tuple[str, list[object]]:
         # "tcp" must also find a frame whose Protocol column says HTTP.
         sql += " AND (upper(protocol) = upper(?) OR ':' || protocols || ':' LIKE ? ESCAPE '\\')"
         values += [filters.protocol, like_pattern(f":{filters.protocol.lower()}:")]
+    if filters.frames is not None:
+        sql += f" AND frame_number IN ({', '.join('?' * len(filters.frames))})"
+        values += filters.frames
+    if filters.endpoints is not None:
+        *ends, start_ns, end_ns = filters.endpoints
+        sql += f" AND ts_ns BETWEEN ? AND ? AND {SAME_ENDPOINTS}"
+        values += [start_ns, end_ns, *both_ways(ends)]
     return sql, values
 
 

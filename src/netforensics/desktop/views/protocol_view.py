@@ -8,10 +8,12 @@ from PySide6.QtWidgets import QComboBox, QHBoxLayout, QLabel, QPushButton, QWidg
 from netforensics.core.errors import NetForensicsError
 from netforensics.core.evidence.service import EvidenceService
 from netforensics.core.models import Case
+from netforensics.core.navigation import NavigationService
 from netforensics.core.protocols import PROTOCOLS, ProtocolPage, ProtocolService
 from netforensics.core.timeline import TimelineService
 from netforensics.desktop.views.common import (
     FilterBar,
+    NavigationBar,
     RecordTable,
     selectable_label,
     view_layout,
@@ -27,6 +29,7 @@ class ProtocolView(QWidget):
         evidence: EvidenceService,
         protocols: ProtocolService,
         timeline: TimelineService,
+        navigation: NavigationService,
         parent: QWidget | None = None,
     ) -> None:
         super().__init__(parent)
@@ -34,6 +37,7 @@ class ProtocolView(QWidget):
         self._evidence = evidence
         self._protocols = protocols
         self._timeline = timeline
+        self._navigation = navigation
         self._case: Case | None = None
         self._offset = 0
         self._task: BackgroundTask | None = None
@@ -83,6 +87,8 @@ class ProtocolView(QWidget):
 
         self.details_label = selectable_label()
         root.addWidget(self.details_label)
+        self.navigation_bar = NavigationBar()
+        root.addWidget(self.navigation_bar)
         self.refresh()
 
     @property
@@ -189,6 +195,7 @@ class ProtocolView(QWidget):
     def _selection_changed(self) -> None:
         key = self.table.selected_key()
         self.details_label.setText("\n".join(self._timeline.provenance(key)[:10]) if key else "")
+        self.navigation_bar.set_targets(self._navigation.from_row(key) if key else [])
 
     def shutdown(self) -> None:
         self._pending = None

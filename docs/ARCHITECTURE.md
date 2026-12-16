@@ -222,3 +222,13 @@ with the timeline's merge rule; where both engines report a field, the frame's
 value wins. A TLS session shows the first certificate of its chain, matched by
 fingerprint. Summaries cover the whole capture and use one engine each (Zeek,
 else TShark), so nothing is counted twice; filters do not change them.
+
+## Navigation between views
+
+`core/navigation.py` turns a selected record into targets (view, label and a
+record restriction); it has no Qt dependency. Views show the targets as buttons
+and the main window switches to the view. A restriction is an ordinary filter, so
+paging keeps working, and the analyst can clear it. Links come from stored
+evidence and correlations. Where none exists (connection to packets, packet to
+connection-based findings), records are matched by endpoints and time and the
+view says so. Only completed runs are linked.

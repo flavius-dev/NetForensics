@@ -5,7 +5,7 @@ from __future__ import annotations
 import ipaddress
 import re
 from collections.abc import Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import UTC, datetime
 
 from netforensics.core.errors import ValidationError
@@ -67,6 +67,23 @@ class RecordFilter:
     start_ns: int | None = None
     end_ns: int | None = None
     search: str | None = None
+    # Set by navigation, never typed.
+    ids: tuple[int, ...] | None = None
+    """Connection IDs."""
+    frames: tuple[int, ...] | None = None
+    endpoints: tuple[str, int | None, str, int | None, int, int] | None = None
+    """``(ip, port, ip, port, start_ns, end_ns)``, either direction."""
+    finding_id: str | None = None
+
+    def restricted_to(self, other: RecordFilter) -> RecordFilter:
+        """These typed conditions, within the records navigation selected."""
+        return replace(
+            self,
+            ids=other.ids,
+            frames=other.frames,
+            endpoints=other.endpoints,
+            finding_id=other.finding_id,
+        )
 
     @property
     def empty(self) -> bool:

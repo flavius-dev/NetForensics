@@ -9,12 +9,18 @@ from netforensics.core.errors import NetForensicsError
 from netforensics.core.evidence.service import EvidenceService
 from netforensics.core.filters import parse_utc
 from netforensics.core.models import Case
+from netforensics.core.navigation import NavigationService
 from netforensics.core.timeline import (
     ENTRY_TYPES,
     TimelinePage,
     TimelineService,
 )
-from netforensics.desktop.views.common import RecordTable, selectable_label, view_layout
+from netforensics.desktop.views.common import (
+    NavigationBar,
+    RecordTable,
+    selectable_label,
+    view_layout,
+)
 from netforensics.desktop.views.run_view import PAGE_SIZE, endpoint_text, time_text
 from netforensics.desktop.workers.task import BackgroundTask
 from netforensics.storage.repositories.stats_repository import SEVERITY_LEVELS
@@ -26,11 +32,13 @@ class TimelineView(QWidget):
         self,
         evidence: EvidenceService,
         timeline: TimelineService,
+        navigation: NavigationService,
         parent: QWidget | None = None,
     ) -> None:
         super().__init__(parent)
         self._evidence = evidence
         self._timeline = timeline
+        self._navigation = navigation
         self._case: Case | None = None
         self._offset = 0
         self._total = 0
@@ -119,6 +127,8 @@ class TimelineView(QWidget):
 
         self.details_label = selectable_label()
         root.addWidget(self.details_label)
+        self.navigation_bar = NavigationBar()
+        root.addWidget(self.navigation_bar)
         self.refresh()
 
     @property
@@ -234,6 +244,7 @@ class TimelineView(QWidget):
     def _selection_changed(self) -> None:
         key = self.table.selected_key()
         self.details_label.setText("\n".join(self._timeline.provenance(key)[:14]) if key else "")
+        self.navigation_bar.set_targets(self._navigation.from_row(key) if key else [])
 
     def shutdown(self) -> None:
         self._reload_again = False

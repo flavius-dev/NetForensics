@@ -18,7 +18,13 @@ from PySide6.QtWidgets import (
 from netforensics.core.detection.service import DetectionService, FindingsReport
 from netforensics.core.evidence.service import EvidenceService
 from netforensics.core.models import Case
-from netforensics.desktop.views.common import RecordTable, selectable_label, view_layout
+from netforensics.core.navigation import NavigationService, Target
+from netforensics.desktop.views.common import (
+    NavigationBar,
+    RecordTable,
+    selectable_label,
+    view_layout,
+)
 from netforensics.desktop.views.run_view import time_text
 from netforensics.desktop.workers.task import BackgroundTask
 from netforensics.storage.repositories.finding_repository import Finding
@@ -34,11 +40,14 @@ class FindingsView(QWidget):
         self,
         evidence: EvidenceService,
         detection: DetectionService,
+        navigation: NavigationService,
         parent: QWidget | None = None,
     ) -> None:
         super().__init__(parent)
         self._evidence = evidence
         self._detection = detection
+        self._navigation = navigation
+        self._restriction: Target | None = None
         self._case: Case | None = None
         self._findings: dict[str, Finding] = {}
         self._task: BackgroundTask | None = None
@@ -66,6 +75,17 @@ class FindingsView(QWidget):
         bar.addWidget(self.severity_combo, 1)
         bar.addWidget(self.run_button)
         root.addLayout(bar)
+        self.evidence_combo.activated.connect(lambda _: self._set_restriction(None))
+
+        restriction = QHBoxLayout()
+        self.restriction_label = selectable_label()
+        self.show_all_button = QPushButton("Show all")
+        self.show_all_button.clicked.connect(lambda: self._set_restriction(None))
+        restriction.addWidget(self.restriction_label, 1)
+        restriction.addWidget(self.show_all_button)
+        root.addLayout(restriction)
+        self.restriction_label.hide()
+        self.show_all_button.hide()
 
         self.status_label = selectable_label()
         root.addWidget(self.status_label)
@@ -82,6 +102,8 @@ class FindingsView(QWidget):
         splitter.addWidget(self.details)
         splitter.setSizes([300, 300])
         root.addWidget(splitter, 1)
+        self.navigation_bar = NavigationBar()
+        root.addWidget(self.navigation_bar)
         self.refresh()
 
     @property
@@ -90,7 +112,24 @@ class FindingsView(QWidget):
 
     def set_case(self, case: Case | None) -> None:
         self._case = case
+        self._set_restriction(None, reload=False)
         self.refresh()
+
+    def open(self, target: Target) -> None:
+        """Show only the findings ``target`` names."""
+        index = self.evidence_combo.findData(target.evidence_id)
+        if index >= 0:
+            self.evidence_combo.setCurrentIndex(index)
+        self.severity_combo.setCurrentIndex(0)
+        self._set_restriction(target)
+
+    def _set_restriction(self, target: Target | None, reload: bool = True) -> None:
+        self._restriction = target
+        self.restriction_label.setText(f"Showing only {target.label}" if target else "")
+        self.restriction_label.setVisible(target is not None)
+        self.show_all_button.setVisible(target is not None)
+        if reload:
+            self.load()
 
     def refresh(self) -> None:
         items = self._evidence.list_for_case(self._case.case_id) if self._case else []
@@ -118,6 +157,8 @@ class FindingsView(QWidget):
         self._show(report)
         if not report.examined:
             status = "Detection has not run on the current analyses."
+        elif report.findings and self._restriction:
+            status = f"{len(self._findings):,} of {len(report.findings):,} findings shown."
         elif report.findings:
             status = f"{len(report.findings):,} findings."
         else:
@@ -128,6 +169,9 @@ class FindingsView(QWidget):
 
     def _show(self, report: FindingsReport | None) -> None:
         findings = report.findings if report else []
+        if self._restriction:
+            wanted = set(self._restriction.finding_ids)
+            findings = [f for f in findings if f.finding_id in wanted]
         self._findings = {f.finding_id: f for f in findings}
         self.table.clearSelection()
         self.table.set_rows(
@@ -146,6 +190,8 @@ class FindingsView(QWidget):
                 for f in findings
             ]
         )
+        if self._restriction and len(findings) == 1:
+            self.table.selectRow(0)
         self._selection_changed()
 
     def _selection_changed(self) -> None:
@@ -153,6 +199,7 @@ class FindingsView(QWidget):
         finding = self._findings.get(key) if key else None
         if finding is None:
             self.details.clear()
+            self.navigation_bar.set_targets([])
             return
         parameters = json.loads(finding.parameters_json)
         records = self._detection.supporting(finding.finding_id, _SHOWN_RECORDS)
@@ -174,6 +221,7 @@ class FindingsView(QWidget):
                 f"[frames: {record.frames_text}]"
             )
         self.details.setPlainText("\n".join(lines))
+        self.navigation_bar.set_targets(self._navigation.from_finding(finding.finding_id))
 
     def run_detection(self) -> None:
         evidence_id = self.evidence_combo.currentData()

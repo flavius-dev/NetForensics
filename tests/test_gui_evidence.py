@@ -12,6 +12,7 @@ from netforensics.core.engines.tshark import TShark
 from netforensics.core.engines.zeek import Zeek
 from netforensics.core.errors import OperationCancelled
 from netforensics.core.models import CaseStatus
+from netforensics.core.navigation import Target
 from netforensics.desktop.dialogs.case_dialog import CaseDialog
 from netforensics.desktop.windows.main_window import SECTIONS, MainWindow
 from netforensics.desktop.workers.task import BackgroundTask
@@ -189,3 +190,55 @@ def test_analyze_and_browse_packets(qtbot, window: MainWindow, tmp_path: Path) -
     findings.table.selectRow(0)
     assert "Limitations:" in findings.details.toPlainText()
     assert "Supporting records (2 of 2 shown)" in findings.details.toPlainText()
+
+    findings.open(Target("findings", "", "none", findings.evidence_combo.currentData()))
+    assert "0 of 1 findings shown" in findings.status_label.text()
+    findings.show_all_button.click()
+    assert findings.table.rowCount() == 1
+    findings.table.selectRow(0)
+
+    # Finding -> its connections, shown alone until asked otherwise.
+    [to_connections] = [b for b in findings.navigation_bar.buttons if "connection" in b.text()]
+    to_connections.click()
+    assert window.stack.currentWidget() is connections
+    qtbot.waitUntil(lambda: _idle(connections))
+    assert connections.table.rowCount() == 2
+    assert "Showing only records linked to" in connections.restriction_label.text()
+    connections.table.selectRow(0)
+    # TShark failed, so there is no complete packet list to jump to.
+    assert connections.navigation_bar.buttons == []
+    connections.show_all_button.click()
+    qtbot.waitUntil(lambda: _idle(connections))
+    assert connections.restriction_label.text() == ""
+
+
+def test_jump_from_connection_to_its_packets(qtbot, window: MainWindow, tmp_path: Path) -> None:
+    fakes = Path(__file__).parent
+    analysis = window.evidence_view._analysis
+    analysis._tool_factory = lambda: TShark([sys.executable, str(fakes / "fake_tshark.py"), "ok"])
+    analysis._zeek_factory = lambda: Zeek([sys.executable, str(fakes / "fake_zeek.py"), "ok"])
+    capture = tmp_path / "sample.pcap"
+    capture.write_bytes(pcap_bytes(packets=3))
+    window.cases_view.create_case("c")
+    evidence = window.evidence_view
+    evidence.start_import(capture)
+    qtbot.waitUntil(lambda: _idle(evidence))
+    evidence.table.selectRow(0)
+    evidence.analyze_selected()
+    qtbot.waitUntil(lambda: _idle(evidence))
+
+    _show(window, "connections")
+    connections = window.connections_view
+    qtbot.waitUntil(lambda: _idle(connections))
+    connections.table.selectRow(0)
+    [to_packets] = connections.navigation_bar.buttons
+    to_packets.click()
+    packets = window.packets_view
+    assert window.stack.currentWidget() is packets
+    qtbot.waitUntil(lambda: _idle(packets))
+    # The fake frames carry no addresses, so none belongs to the connection.
+    assert "packets of connection" in packets.restriction_label.text()
+    assert packets.table.rowCount() == 0
+    packets.show_all_button.click()
+    qtbot.waitUntil(lambda: _idle(packets))
+    assert packets.table.rowCount() == 3 and packets.restriction_label.text() == ""
