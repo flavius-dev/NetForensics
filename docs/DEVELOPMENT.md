@@ -24,6 +24,18 @@ $env:NETFORENSICS_DATA_DIR = "D:\NetForensicsData-dev"
 [user guide](USER_GUIDE.md). It builds frames with `tests/capture_factory.py`;
 `tests/test_demo.py` checks that it still raises the findings the guide names.
 
+## Building the release
+
+```powershell
+.\.venv\Scripts\python.exe -m pip install -e ".[build]"
+.\.venv\Scripts\python.exe packaging\build_release.py
+```
+
+This writes `dist\NetForensics-<version>-windows-x64.zip` and its `.sha256`.
+The version is set in `pyproject.toml` and `src/netforensics/__init__.py`.
+Third-party licence texts are in `packaging/`; review them when a dependency
+changes. After building, start the program and import the included demo.
+
 ## Conventions
 
 - Code, identifiers, comments, docs and commit messages in English.

@@ -3,8 +3,8 @@
 A walkthrough with the demo capture, an invented incident built from code. All
 addresses are documentation ranges and all names end in `example.test`.
 
-Install first: [INSTALLATION.md](INSTALLATION.md). Then create the demo capture
-from the source folder:
+Install first: [INSTALLATION.md](INSTALLATION.md). The portable archive
+includes `demo.pcap`; from source, create it:
 
 ```powershell
 .\.venv\Scripts\python.exe scripts\make_demo.py D:\demo.pcap

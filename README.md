@@ -92,6 +92,9 @@ database. Details: [Architecture](docs/ARCHITECTURE.md).
 
 ## 🚀 Quick start (Windows 11)
 
+The portable archive needs no Python: unpack it and run `NetForensics.exe`. To
+run from source instead:
+
 **Requirements:** Python 3.11+, Wireshark (for TShark), and Zeek inside WSL2.
 See the [installation guide](docs/INSTALLATION.md).
 
@@ -117,7 +120,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\setup_dev.ps1 -Dat
 - [x] Dedicated DNS, HTTP and TLS views, packet and connection filters
 - [x] Navigation between findings, records and packets
 - [x] HTML, JSON and PDF reports
-- [ ] **Packaging and v0.1.0** ← *next*
+- [x] Portable Windows package, v0.1.0
 
 ## 🧭 Principles
 

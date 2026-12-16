@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "netforensics"
-version = "0.1.0.dev0"
+version = "0.1.0"
 description = "Offline network forensics workstation for PCAP/PCAPNG evidence analysis."
 readme = "README.md"
 license = "Apache-2.0"
@@ -33,6 +33,9 @@ dev = [
     "pytest>=8",
     "pytest-qt>=4.4",
     "ruff>=0.6",
+]
+build = [
+    "pyinstaller>=6.11",
 ]
 
 [project.gui-scripts]

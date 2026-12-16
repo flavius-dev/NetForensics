@@ -41,14 +41,17 @@ def run_renderer(arguments: Sequence[str]) -> int:
     app = QGuiApplication.instance() or QGuiApplication([])
 
     def report(done: int, total: int) -> None:
-        print(done, total, flush=True)
+        # A windowed executable has no console streams; progress is then not shown.
+        if sys.stdout is not None:
+            print(done, total, flush=True)
 
     try:
         render_pdf(
             Path(page).read_text(encoding="utf-8"), Path(target), footer, report, never_cancelled
         )
     except (NetForensicsError, OSError) as exc:
-        print(exc, file=sys.stderr)
+        if sys.stderr is not None:
+            print(exc, file=sys.stderr)
         return 1
     del app
     return 0

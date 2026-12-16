@@ -5,6 +5,8 @@ versions follow Semantic Versioning.
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-16
+
 ### Added
 - Report engine: JSON and HTML reports with an evidence manifest and integrity
   verification (Phase 8, part 1).

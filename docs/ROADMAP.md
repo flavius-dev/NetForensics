@@ -13,7 +13,7 @@ Last updated: 2026-12-16
 | 6 | Detection engine, NET-001 … NET-005 with positive/negative tests | **Done** (awaiting owner review) |
 | 7 | Analysis UI: packets, connections, DNS, HTTP, TLS, timeline, findings | **Done** (awaiting owner review) |
 | 8 | Reports: HTML, JSON, PDF, evidence manifest | **Done** (awaiting owner review) |
-| 9 | Quality, security review, packaging, v0.1.0 release | **In progress** (part 2 of 3 done) |
+| 9 | Quality, security review, packaging, v0.1.0 release | **Done** (awaiting owner review; release not yet published) |
 
 ## Phase 1 — delivered
 
@@ -136,6 +136,14 @@ each takes 6.5 s to lay out as PDF and pauses the window for about 4 s.
   now pauses 6 ms instead of 4.2 s, and the report can be cancelled.
 - A generated demo capture (`scripts/make_demo.py`) and a user guide.
 - Documentation and screenshots brought up to date.
+
+## Phase 9, part 3 — delivered (packaging)
+
+- Portable Windows archive built by `packaging/build_release.py` with PyInstaller:
+  41 MB, 104 MB unpacked, with licence texts, documentation and the demo capture.
+- Checked from the packaged build on the development computer: database set-up,
+  TShark and Zeek analysis, detection and all three report formats.
+- Not checked: another computer. The program is not signed.
 
 ## Fixed after Phase 1
 

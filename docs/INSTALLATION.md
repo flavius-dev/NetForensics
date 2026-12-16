@@ -1,6 +1,6 @@
 # Installation
 
-NetForensics is pre-alpha. Only a development installation exists.
+NetForensics runs from the portable Windows archive or from source.
 
 ## Requirements
 
@@ -15,7 +15,17 @@ NetForensics is pre-alpha. Only a development installation exists.
 TShark and Zeek are **external** dependencies and are not bundled.
 Npcap is **not** required: NetForensics analyzes files, it does not capture traffic.
 
-## Windows development setup
+## Portable archive (Windows)
+
+1. Compare the archive with its published checksum:
+   `Get-FileHash .\NetForensics-0.1.0-windows-x64.zip -Algorithm SHA256`
+2. Unpack it to a folder you can write to and run `NetForensics.exe`.
+
+The program is not signed, so Windows SmartScreen warns on first start. Python
+is not needed; Wireshark and, optionally, Zeek still are. Without
+`settings.json`, data goes to `%LOCALAPPDATA%\NetForensics`.
+
+## From source (Windows)
 
 Use a normal (non-administrator) PowerShell:
 

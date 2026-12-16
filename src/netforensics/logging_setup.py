@@ -15,6 +15,7 @@ from __future__ import annotations
 import json
 import logging
 import logging.handlers
+import sys
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
@@ -75,10 +76,12 @@ def configure_logging(logs_dir: Path, level: str = "INFO") -> Path:
     file_handler.setFormatter(JsonLinesFormatter())
     logger.addHandler(file_handler)
 
-    console_handler = logging.StreamHandler()
-    console_handler.setFormatter(
-        logging.Formatter("%(asctime)s %(levelname)-7s %(name)s: %(message)s", "%H:%M:%S")
-    )
-    logger.addHandler(console_handler)
+    # A windowed executable has no console streams.
+    if sys.stderr is not None:
+        console_handler = logging.StreamHandler()
+        console_handler.setFormatter(
+            logging.Formatter("%(asctime)s %(levelname)-7s %(name)s: %(message)s", "%H:%M:%S")
+        )
+        logger.addHandler(console_handler)
 
     return log_file
