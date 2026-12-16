@@ -167,6 +167,7 @@ each takes 6.5 s to lay out as PDF and pauses the window for about 4 s.
   Version 2 of the rule counts lookups instead of queries; on that capture the owner
   then got no finding. One capture does not validate the thresholds.
 - The label of a finding spanning the whole dashboard chart is no longer cut off.
+- Released on GitHub by the owner: tag `v0.2.1`.
 
 ## Fixed after Phase 1
 
