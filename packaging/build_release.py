@@ -17,13 +17,19 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 PACKAGING = ROOT / "packaging"
-DOCS = ("INSTALLATION.md", "USER_GUIDE.md", "DETECTION_RULES.md", "RELEASE_NOTES_v0.1.0.md")
 
 sys.path[:0] = [str(ROOT / "src"), str(ROOT / "scripts"), str(ROOT / "tests")]
 
 from make_demo import demo_capture  # noqa: E402
 
 from netforensics import __version__  # noqa: E402
+
+DOCS = (
+    "INSTALLATION.md",
+    "USER_GUIDE.md",
+    "DETECTION_RULES.md",
+    f"RELEASE_NOTES_v{__version__}.md",
+)
 
 
 def _installed_files(name: str, suffix: str) -> list[Path]:

@@ -57,45 +57,8 @@ class TimelineView(QWidget):
             "Connection failures are derived from Zeek's connection state. Findings are placed "
             "at the first record they cover.",
         )
-        first = QHBoxLayout()
-        self.evidence_combo = QComboBox()
-        self.evidence_combo.currentIndexChanged.connect(lambda _: self.load(0))
-        self.type_combo = QComboBox()
-        self.type_combo.addItem("all types", None)
-        for name in ENTRY_TYPES:
-            self.type_combo.addItem(name, name)
-        first.addWidget(QLabel("Evidence"))
-        first.addWidget(self.evidence_combo, 2)
-        first.addWidget(QLabel("Type"))
-        first.addWidget(self.type_combo, 1)
-        self.severity_combo = QComboBox()
-        self.severity_combo.addItem("any", None)
-        for level in reversed(SEVERITY_LEVELS):
-            self.severity_combo.addItem(level, level)
-        self.severity_combo.setToolTip("Choosing a severity shows only findings.")
-        first.addWidget(QLabel("Severity"))
-        first.addWidget(self.severity_combo)
-        root.addLayout(first)
-
-        second = QHBoxLayout()
-        self.filter_edits: dict[str, QLineEdit] = {}
-        for key, label, hint in (
-            ("start", "From", "YYYY-MM-DD HH:MM:SS"),
-            ("end", "To", "YYYY-MM-DD HH:MM:SS"),
-            ("src", "Source IP", ""),
-            ("dst", "Destination IP", ""),
-            ("protocol", "Protocol", "tcp, dns…"),
-        ):
-            edit = QLineEdit()
-            edit.setPlaceholderText(hint)
-            edit.returnPressed.connect(lambda: self.load(0))
-            self.filter_edits[key] = edit
-            second.addWidget(QLabel(label))
-            second.addWidget(edit, 1)
-        self.apply_button = QPushButton("Apply")
-        self.apply_button.clicked.connect(lambda: self.load(0))
-        second.addWidget(self.apply_button)
-        root.addLayout(second)
+        root.addLayout(self._selector_row())
+        root.addLayout(self._filter_row())
 
         self.status_label = selectable_label()
         root.addWidget(self.status_label)
@@ -118,6 +81,57 @@ class TimelineView(QWidget):
         self.table.itemSelectionChanged.connect(self._selection_changed)
         root.addWidget(self.table, 1)
 
+        root.addLayout(self._paging_row())
+
+        self.details_label = selectable_label()
+        root.addWidget(scrolling(self.details_label))
+        self.navigation_bar = NavigationBar()
+        root.addWidget(self.navigation_bar)
+        self.refresh()
+
+    def _selector_row(self) -> QHBoxLayout:
+        first = QHBoxLayout()
+        self.evidence_combo = QComboBox()
+        self.evidence_combo.currentIndexChanged.connect(lambda _: self.load(0))
+        self.type_combo = QComboBox()
+        self.type_combo.addItem("all types", None)
+        for name in ENTRY_TYPES:
+            self.type_combo.addItem(name, name)
+        first.addWidget(QLabel("Evidence"))
+        first.addWidget(self.evidence_combo, 2)
+        first.addWidget(QLabel("Type"))
+        first.addWidget(self.type_combo, 1)
+        self.severity_combo = QComboBox()
+        self.severity_combo.addItem("any", None)
+        for level in reversed(SEVERITY_LEVELS):
+            self.severity_combo.addItem(level, level)
+        self.severity_combo.setToolTip("Choosing a severity shows only findings.")
+        first.addWidget(QLabel("Severity"))
+        first.addWidget(self.severity_combo)
+        return first
+
+    def _filter_row(self) -> QHBoxLayout:
+        second = QHBoxLayout()
+        self.filter_edits: dict[str, QLineEdit] = {}
+        for key, label, hint in (
+            ("start", "From", "YYYY-MM-DD HH:MM:SS"),
+            ("end", "To", "YYYY-MM-DD HH:MM:SS"),
+            ("src", "Source IP", ""),
+            ("dst", "Destination IP", ""),
+            ("protocol", "Protocol", "tcp, dns…"),
+        ):
+            edit = QLineEdit()
+            edit.setPlaceholderText(hint)
+            edit.returnPressed.connect(lambda: self.load(0))
+            self.filter_edits[key] = edit
+            second.addWidget(QLabel(label))
+            second.addWidget(edit, 1)
+        self.apply_button = QPushButton("Apply")
+        self.apply_button.clicked.connect(lambda: self.load(0))
+        second.addWidget(self.apply_button)
+        return second
+
+    def _paging_row(self) -> QHBoxLayout:
         paging = QHBoxLayout()
         self.previous_button = QPushButton("Previous")
         self.next_button = QPushButton("Next")
@@ -128,13 +142,7 @@ class TimelineView(QWidget):
         paging.addWidget(self.next_button)
         paging.addWidget(self.page_label)
         paging.addStretch(1)
-        root.addLayout(paging)
-
-        self.details_label = selectable_label()
-        root.addWidget(scrolling(self.details_label))
-        self.navigation_bar = NavigationBar()
-        root.addWidget(self.navigation_bar)
-        self.refresh()
+        return paging
 
     @property
     def busy(self) -> bool:

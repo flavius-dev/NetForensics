@@ -110,23 +110,7 @@ class MainWindow(QMainWindow):
         layout.setContentsMargins(0, 0, 0, 0)
         layout.setSpacing(0)
 
-        sidebar = QWidget()
-        sidebar.setObjectName("Sidebar")
-        sidebar.setAttribute(Qt.WidgetAttribute.WA_StyledBackground)
-        sidebar.setFixedWidth(224)
-        sidebar_layout = QVBoxLayout(sidebar)
-        sidebar_layout.setContentsMargins(0, 0, 0, 0)
-        sidebar_layout.setSpacing(0)
-        brand = QHBoxLayout()
-        brand.setContentsMargins(18, 14, 12, 8)
-        brand.setSpacing(10)
-        mark = QLabel()
-        mark.setPixmap(QIcon(str(ICON_PATH)).pixmap(28, 28))
-        header = QLabel(APP_NAME)
-        header.setObjectName("NavHeader")
-        brand.addWidget(mark)
-        brand.addWidget(header, 1)
-        sidebar_layout.addLayout(brand)
+        sidebar, sidebar_layout = self._sidebar()
 
         self.navigation = QListWidget()
         self.navigation.setObjectName("Navigation")
@@ -134,48 +118,7 @@ class MainWindow(QMainWindow):
         self.navigation.setMouseTracking(True)
         self.stack = QStackedWidget()
 
-        self.cases_view = CasesView(CaseService(context.database))
-        evidence = EvidenceService(context.database)
-        settings = context.settings
-        analysis = AnalysisService(
-            context.database,
-            settings.temp_dir,
-            settings.tshark_path,
-            zeek_factory=lambda: locate_zeek(settings.zeek_path, settings.zeek_distro),
-        )
-        detection = DetectionService(context.database, settings.detection)
-        activity = ActivityService(context.database, evidence, detection)
-        self.dashboard = DashboardView(self._load_dashboard_stats, activity.overview)
-        navigation = NavigationService(context.database)
-        self.evidence_view = EvidenceView(evidence, analysis, detection)
-        self.findings_view = FindingsView(evidence, detection, navigation)
-        self.packets_view = PacketsView(evidence, analysis, navigation)
-        self.connections_view = ConnectionsView(evidence, analysis, navigation)
-        timeline = TimelineService(context.database)
-        self.timeline_view = TimelineView(evidence, timeline, navigation)
-        protocols = ProtocolService(context.database)
-        self.protocol_views = {
-            key: ProtocolView(key, evidence, protocols, timeline, navigation)
-            for key in ("dns", "http", "tls")
-        }
-        renderer = PdfProcessRenderer(settings.temp_dir)
-        reports = ReportService(context.database, settings.reports_dir, renderer)
-        self.reports_view = ReportsView(evidence, reports)
-        self.audit_view = AuditView(AuditService(context.database))
-        self.settings_view = SettingsView(settings.settings_file, context.env)
-        views: dict[str, QWidget] = {
-            "dashboard": self.dashboard,
-            "cases": self.cases_view,
-            "evidence": self.evidence_view,
-            "packets": self.packets_view,
-            "connections": self.connections_view,
-            "timeline": self.timeline_view,
-            "findings": self.findings_view,
-            **self.protocol_views,
-            "reports": self.reports_view,
-            "audit": self.audit_view,
-            "settings": self.settings_view,
-        }
+        views = self._create_views(context)
         for section in SECTIONS:
             item = QListWidgetItem(section.title)
             item.setData(KEY_ROLE, section.key)
@@ -212,6 +155,72 @@ class MainWindow(QMainWindow):
             f"Offline mode  ·  Data: {context.settings.data_dir}  ·  "
             f"Schema v{context.schema_version}"
         )
+
+    def _sidebar(self) -> tuple[QWidget, QVBoxLayout]:
+        """The column left of the views, with the name of the application on top."""
+        sidebar = QWidget()
+        sidebar.setObjectName("Sidebar")
+        sidebar.setAttribute(Qt.WidgetAttribute.WA_StyledBackground)
+        sidebar.setFixedWidth(224)
+        sidebar_layout = QVBoxLayout(sidebar)
+        sidebar_layout.setContentsMargins(0, 0, 0, 0)
+        sidebar_layout.setSpacing(0)
+        brand = QHBoxLayout()
+        brand.setContentsMargins(18, 14, 12, 8)
+        brand.setSpacing(10)
+        mark = QLabel()
+        mark.setPixmap(QIcon(str(ICON_PATH)).pixmap(28, 28))
+        header = QLabel(APP_NAME)
+        header.setObjectName("NavHeader")
+        brand.addWidget(mark)
+        brand.addWidget(header, 1)
+        sidebar_layout.addLayout(brand)
+        return sidebar, sidebar_layout
+
+    def _create_views(self, context: AppContext) -> dict[str, QWidget]:
+        """Build the services and the view of every section."""
+        self.cases_view = CasesView(CaseService(context.database))
+        evidence = EvidenceService(context.database)
+        settings = context.settings
+        analysis = AnalysisService(
+            context.database,
+            settings.temp_dir,
+            settings.tshark_path,
+            zeek_factory=lambda: locate_zeek(settings.zeek_path, settings.zeek_distro),
+        )
+        detection = DetectionService(context.database, settings.detection)
+        activity = ActivityService(context.database, evidence, detection)
+        self.dashboard = DashboardView(self._load_dashboard_stats, activity.overview)
+        navigation = NavigationService(context.database)
+        self.evidence_view = EvidenceView(evidence, analysis, detection)
+        self.findings_view = FindingsView(evidence, detection, navigation)
+        self.packets_view = PacketsView(evidence, analysis, navigation)
+        self.connections_view = ConnectionsView(evidence, analysis, navigation)
+        timeline = TimelineService(context.database)
+        self.timeline_view = TimelineView(evidence, timeline, navigation)
+        protocols = ProtocolService(context.database)
+        self.protocol_views = {
+            key: ProtocolView(key, evidence, protocols, timeline, navigation)
+            for key in ("dns", "http", "tls")
+        }
+        renderer = PdfProcessRenderer(settings.temp_dir)
+        reports = ReportService(context.database, settings.reports_dir, renderer)
+        self.reports_view = ReportsView(evidence, reports)
+        self.audit_view = AuditView(AuditService(context.database))
+        self.settings_view = SettingsView(settings.settings_file, context.env)
+        return {
+            "dashboard": self.dashboard,
+            "cases": self.cases_view,
+            "evidence": self.evidence_view,
+            "packets": self.packets_view,
+            "connections": self.connections_view,
+            "timeline": self.timeline_view,
+            "findings": self.findings_view,
+            **self.protocol_views,
+            "reports": self.reports_view,
+            "audit": self.audit_view,
+            "settings": self.settings_view,
+        }
 
     def _show_section(self, row: int) -> None:
         self.stack.setCurrentIndex(row)

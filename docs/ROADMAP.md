@@ -145,7 +145,7 @@ each takes 6.5 s to lay out as PDF and pauses the window for about 4 s.
   TShark and Zeek analysis, detection and all three report formats.
 - Not checked: another computer. The program is not signed.
 
-## v0.2.0 (in progress)
+## v0.2.0
 
 - **Part 1, done:** Settings screen (tool paths with a version test, WSL distribution,
   data folder, log level, detection thresholds); original application icon for the
@@ -154,7 +154,12 @@ each takes 6.5 s to lay out as PDF and pauses the window for about 4 s.
   with drawn icons grouped by stage; dashboard chart of packets over time with the
   findings marked (click opens one); badges for severity, link certainty and
   integrity; empty states that say what to do next.
-- Part 3: code quality scan clean-up, new screenshots, new archive, documentation.
+- **Part 3, done:** a code quality scan went from 91 to 95 out of 100 after turning
+  the icon drawing into a table and splitting two long constructors; new screenshots,
+  version 0.2.0 and its portable archive. Left as they are: four seven-parameter
+  functions, the size of `core/analysis.py`, the progress `print` of the PDF child
+  process, and a false "undeclared import" for `make_demo` in the build script.
+- Not done: a GitHub release of v0.2.0.
 
 ## Fixed after Phase 1
 

@@ -24,69 +24,87 @@ _ROW = 33
 _HEADING = 24
 
 
-def _lines(path: QPainterPath, *points: tuple[float, float]) -> None:
-    path.moveTo(*points[0])
+def _line(*points: tuple[float, float]) -> QPainterPath:
+    path = QPainterPath(QPointF(*points[0]))
     for point in points[1:]:
         path.lineTo(*point)
+    return path
+
+
+def _box(x: float, y: float, width: float, height: float, radius: float) -> QPainterPath:
+    path = QPainterPath()
+    path.addRoundedRect(QRectF(x, y, width, height), radius, radius)
+    return path
+
+
+def _oval(x: float, y: float, rx: float, ry: float) -> QPainterPath:
+    path = QPainterPath()
+    path.addEllipse(QPointF(x, y), rx, ry)
+    return path
+
+
+def _shackle() -> QPainterPath:
+    path = QPainterPath(QPointF(5, 7))
+    path.lineTo(5, 4.5)
+    path.cubicTo(5, 0.5, 11, 0.5, 11, 4.5)
+    path.lineTo(11, 7)
+    return path
+
+
+# The parts of each icon, on a 16 x 16 grid.
+_GLYPHS: dict[str, tuple[QPainterPath, ...]] = {
+    "dashboard": tuple(_box(x, y, 6, 6, 1.5) for x, y in ((1, 1), (9, 1), (1, 9), (9, 9))),
+    "cases": (_line((1, 4), (6, 4), (8, 6), (15, 6), (15, 14), (1, 14), (1, 4)),),
+    "evidence": (
+        _line((3, 1), (10, 1), (13, 4), (13, 15), (3, 15), (3, 1)),
+        _line((6, 9), (8, 11), (11, 7)),
+    ),
+    "packets": tuple(
+        part for y in (3, 8, 13) for part in (_line((1, y), (4, y)), _line((7, y), (15, y)))
+    ),
+    "connections": (
+        _oval(3, 8, 2, 2),
+        _oval(13, 3, 2, 2),
+        _oval(13, 13, 2, 2),
+        _line((5, 7), (11, 4)),
+        _line((5, 9), (11, 12)),
+    ),
+    "dns": (_oval(8, 8, 7, 7), _oval(8, 8, 3.2, 7), _line((1, 8), (15, 8))),
+    "http": (
+        _line((2, 5), (14, 5)),
+        _line((11, 2), (14, 5), (11, 8)),
+        _line((14, 11), (2, 11)),
+        _line((5, 8), (2, 11), (5, 14)),
+    ),
+    "tls": (_box(3, 7, 10, 8, 1.5), _shackle()),
+    "timeline": (
+        _line((3, 1), (3, 15)),
+        *(part for y in (3, 8, 13) for part in (_oval(3, y, 1.5, 1.5), _line((7, y), (15, y)))),
+    ),
+    "findings": (
+        _line((8, 1), (15, 14), (1, 14), (8, 1)),
+        _line((8, 6), (8, 9.5)),
+        _line((8, 11.8), (8, 12)),
+    ),
+    "reports": (
+        _line((3, 1), (13, 1), (13, 15), (3, 15), (3, 1)),
+        *(_line((6, y), (10, y)) for y in (5, 8, 11)),
+    ),
+    "audit": (_box(1, 5, 8, 6, 3), _box(7, 5, 8, 6, 3)),
+    "settings": tuple(
+        part
+        for y, x in ((3, 10), (8, 5), (13, 11))
+        for part in (_line((1, y), (x - 2, y)), _line((x + 2, y), (15, y)), _oval(x, y, 2, 2))
+    ),
+}
 
 
 def glyph(key: str) -> QPainterPath:
-    """A line drawing on a 16 x 16 grid."""
-    p = QPainterPath()
-    if key == "dashboard":
-        for x, y in ((1, 1), (9, 1), (1, 9), (9, 9)):
-            p.addRoundedRect(QRectF(x, y, 6, 6), 1.5, 1.5)
-    elif key == "cases":
-        _lines(p, (1, 4), (6, 4), (8, 6), (15, 6), (15, 14), (1, 14), (1, 4))
-    elif key == "evidence":
-        _lines(p, (3, 1), (10, 1), (13, 4), (13, 15), (3, 15), (3, 1))
-        _lines(p, (6, 9), (8, 11), (11, 7))
-    elif key == "packets":
-        for y in (3, 8, 13):
-            _lines(p, (1, y), (4, y))
-            _lines(p, (7, y), (15, y))
-    elif key == "connections":
-        for centre in (QPointF(3, 8), QPointF(13, 3), QPointF(13, 13)):
-            p.addEllipse(centre, 2, 2)
-        _lines(p, (5, 7), (11, 4))
-        _lines(p, (5, 9), (11, 12))
-    elif key == "dns":
-        p.addEllipse(QPointF(8, 8), 7, 7)
-        p.addEllipse(QPointF(8, 8), 3.2, 7)
-        _lines(p, (1, 8), (15, 8))
-    elif key == "http":
-        _lines(p, (2, 5), (14, 5))
-        _lines(p, (11, 2), (14, 5), (11, 8))
-        _lines(p, (14, 11), (2, 11))
-        _lines(p, (5, 8), (2, 11), (5, 14))
-    elif key == "tls":
-        p.addRoundedRect(QRectF(3, 7, 10, 8), 1.5, 1.5)
-        p.moveTo(5, 7)
-        p.lineTo(5, 4.5)
-        p.cubicTo(5, 0.5, 11, 0.5, 11, 4.5)
-        p.lineTo(11, 7)
-    elif key == "timeline":
-        _lines(p, (3, 1), (3, 15))
-        for y in (3, 8, 13):
-            p.addEllipse(QPointF(3, y), 1.5, 1.5)
-            _lines(p, (7, y), (15, y))
-    elif key == "findings":
-        _lines(p, (8, 1), (15, 14), (1, 14), (8, 1))
-        _lines(p, (8, 6), (8, 9.5))
-        _lines(p, (8, 11.8), (8, 12))
-    elif key == "reports":
-        _lines(p, (3, 1), (13, 1), (13, 15), (3, 15), (3, 1))
-        for y in (5, 8, 11):
-            _lines(p, (6, y), (10, y))
-    elif key == "audit":
-        p.addRoundedRect(QRectF(1, 5, 8, 6), 3, 3)
-        p.addRoundedRect(QRectF(7, 5, 8, 6), 3, 3)
-    elif key == "settings":
-        for y, x in ((3, 10), (8, 5), (13, 11)):
-            _lines(p, (1, y), (x - 2, y))
-            _lines(p, (x + 2, y), (15, y))
-            p.addEllipse(QPointF(x, y), 2, 2)
-    return p
+    """The line drawing of a section."""
+    path = QPainterPath()
+    for part in _GLYPHS.get(key, ()):
+        path.addPath(part)
+    return path
 
 
 class NavigationDelegate(QStyledItemDelegate):

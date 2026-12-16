@@ -52,9 +52,11 @@ possible they are kept, never silently picked from.
 - 📄 **Reports** in HTML, JSON and PDF, with an evidence manifest and integrity check
 - 🙈 **Secret masking**: URL parameter values are hidden before anything is stored
 - ⏱️ **Responsive UI**: analysis runs in the background and can be cancelled
+- 📈 **Activity chart** of the capture, with the findings marked where they happened
+- 🌓 **Dark and light themes**, and a Settings screen with tool tests and thresholds
 
 <div align="center">
-<img src="docs/images/dashboard.png" alt="Dashboard with case, packet, connection and DNS counts" width="440">
+<img src="docs/images/dashboard.png" alt="Dashboard with counts and a chart of packets over time with findings marked" width="440">
 <img src="docs/images/connections.png" alt="Zeek connections view with protocol details" width="440">
 <img src="docs/images/findings.png" alt="Detection finding with its reason, limitations and supporting records" width="440">
 <img src="docs/images/dns.png" alt="DNS view with capture summaries and search" width="440">
@@ -121,6 +123,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\setup_dev.ps1 -Dat
 - [x] Navigation between findings, records and packets
 - [x] HTML, JSON and PDF reports
 - [x] Portable Windows package, v0.1.0
+- [x] Settings screen, icon, new design with dark and light themes, v0.2.0
 
 ## 🧭 Principles
 

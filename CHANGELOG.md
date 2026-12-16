@@ -5,6 +5,22 @@ versions follow Semantic Versioning.
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-16
+
+### Added
+- Settings screen: tool paths with a version test, WSL distribution, data folder,
+  log level, detection thresholds and appearance.
+- Application icon for the window, taskbar and executable.
+- Dashboard chart of packets over time with the findings marked on it.
+- Badges for severity, link certainty and integrity; empty tables and the empty
+  dashboard say what to do next.
+
+### Changed
+- New look: a dark theme (default) and a light theme, and a sidebar with icons
+  grouped by stage.
+- Long record details scroll instead of squeezing the table above them.
+- The last table column is no longer cut off; the table scrolls instead.
+
 ## [0.1.0] - 2026-12-16
 
 ### Added
