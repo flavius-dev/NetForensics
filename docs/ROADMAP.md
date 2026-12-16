@@ -13,7 +13,7 @@ Last updated: 2026-12-16
 | 6 | Detection engine, NET-001 … NET-005 with positive/negative tests | **Done** (awaiting owner review) |
 | 7 | Analysis UI: packets, connections, DNS, HTTP, TLS, timeline, findings | **Done** (awaiting owner review) |
 | 8 | Reports: HTML, JSON, PDF, evidence manifest | **Done** (awaiting owner review) |
-| 9 | Quality, security review, packaging, v0.1.0 release | **Done** (awaiting owner review; release not yet published) |
+| 9 | Quality, security review, packaging, v0.1.0 release | **Done** (v0.1.0 tagged and released) |
 
 ## Phase 1 — delivered
 
